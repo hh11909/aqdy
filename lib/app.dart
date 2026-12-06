@@ -4,9 +4,8 @@
 //   global Blocs/Cubits  ->  theme  ->  router  ->  localization.
 // No screens, no feature logic, no hardcoded strings or colors.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:aqdy/core/l10n/l10n.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -14,17 +13,15 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Aqdy AI',
       localizationsDelegates: [
         ...featureL10nDelegates,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate
+        ...GlobalMaterialLocalizations.delegates,
       ],
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const MyHomePage(title: 'Aqdy AI'),
     );
   }
 }
