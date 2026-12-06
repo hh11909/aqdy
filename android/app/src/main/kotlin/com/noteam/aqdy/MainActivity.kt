@@ -1,4 +1,4 @@
-package com.example.aqdy
+package com.noteam.aqdy
 
 import io.flutter.embedding.android.FlutterActivity
 
