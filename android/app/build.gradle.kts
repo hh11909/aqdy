@@ -40,15 +40,6 @@ android {
         versionName = flutter.versionName
 
     }
-    buildTypes {
-        release {
-            signingConfig = if (isSigningConfigured) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
-        }
-    }
     signingConfigs {
       if (isSigningConfigured) {
         create("release") {
@@ -58,6 +49,15 @@ android {
             storePassword = keystoreProperties.getProperty("storePassword")
         }
       }
+    }
+    buildTypes {
+        release {
+            signingConfig = if (isSigningConfigured) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
     }
 }
 
