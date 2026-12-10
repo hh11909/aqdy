@@ -7,6 +7,7 @@ import 'dart:developer';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
+import 'package:aqdy/core/di/injection.dart';
 
 Future<void> bootstrap(Widget Function() builder) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,7 @@ Future<void> bootstrap(Widget Function() builder) async {
 
   // 4. Dependency injection (make setupDI return Future<void>).
   // await setupDI();
+  await configureCoreDependencies();
 
   runApp(builder());
 }
