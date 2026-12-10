@@ -4,6 +4,12 @@ import 'package:aqdy/core/network/dio_exception_mapper.dart';
 import 'package:aqdy/core/network/dio_factory.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
+import 'package:aqdy/core/services/storage/flutter_secure_store.dart';
+import 'package:aqdy/core/services/storage/preferences_store.dart';
+import 'package:aqdy/core/services/storage/secure_store.dart';
+import 'package:aqdy/core/services/storage/shared_preferences_store.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 final getIt = GetIt.instance;
 
@@ -18,25 +24,24 @@ Future<void> configureCoreDependencies() async {
 
   getIt.registerSingleton<AppConfig>(appConfig);
 
-  getIt.registerSingleton<DioExceptionMapper>(
-    const DioExceptionMapper(),
-  );
+  getIt.registerSingleton<DioExceptionMapper>(const DioExceptionMapper());
 
   // Dio is not created until real networking is first requested.
   // Therefore, frontend-only development works without BASE_URL.
   getIt.registerLazySingleton<Dio>(
-        () => DioFactory(
-      getIt<AppConfig>(),
-    ).create(),
+    () => DioFactory(getIt<AppConfig>()).create(),
   );
 
   getIt.registerLazySingleton<ApiClient>(
-        () => ApiClient(
-      getIt<Dio>(),
-      getIt<DioExceptionMapper>(),
-    ),
+    () => ApiClient(getIt<Dio>(), getIt<DioExceptionMapper>()),
   );
 
+  getIt.registerSingleton<PreferencesStore>(
+    SharedPreferencesStore(SharedPreferencesAsync()),
+  );
+  getIt.registerSingleton<SecureStore>(
+    const FlutterSecureStore(FlutterSecureStorage()),
+  );
   // Register storage, logging, notification, and preference services here
   // after their implementations are added.
 }
