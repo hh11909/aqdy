@@ -1,0 +1,115 @@
+name: CI
+
+# Runs on every pull request and on every pushed branch (except release/**,
+# which release-apk.yml already verifies before building).
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - 'release/**'
+  workflow_dispatch:
+
+# A newer push to the same PR/branch cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Optional: pin via Settings > Variables > Actions > FLUTTER_VERSION
+          flutter-version: ${{ vars.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Validate ARB files (EN/AR parity)
+        run: bash tool/gen_l10n.sh --check
+
+      - name: Generate code (l10n + build_runner)
+        run: |
+          bash tool/gen_l10n.sh
+          if [ -f build.yaml ]; then
+            dart run build_runner build --delete-conflicting-outputs
+          fi
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test --coverage
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Pull requests from feature/<feature>/<task> branches should only touch their own lane.
+  # Warning only by default. Add the label "shared-change" to skip, or set ENFORCE to 'true' to fail.
+  scope:
+    name: Lane check
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'shared-change')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ENFORCE: 'false'
+      HEAD_REF: ${{ github.head_ref }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files stay in the feature lane
+        run: |
+          if [[ ! "$HEAD_REF" =~ ^feature/([a-z][a-z0-9_]*)/ ]]; then
+            echo "Branch '$HEAD_REF' is not feature/<feature>/<task>; skipping lane check."
+            exit 0
+          fi
+          F="${BASH_REMATCH[1]}"
+
+          OUT=()
+          while IFS= read -r p; do
+            case "$p" in
+              lib/features/$F/*|test/features/$F/*|docs/tasks/*|lib/core/l10n/l10n.dart) ;;
+              *) OUT+=("$p") ;;
+            esac
+          done < <(git diff --name-only "origin/$BASE_REF...HEAD")
+
+          if [ "${#OUT[@]}" -eq 0 ]; then
+            echo "All changes are inside the '$F' lane."
+            exit 0
+          fi
+
+          {
+            echo "### Files outside the \`$F\` lane"
+            for p in "${OUT[@]}"; do echo "- \`$p\`"; done
+            echo
+            echo "Shared changes should be proposed in the PR and applied by a dev. Add the \`shared-change\` label if this is intended."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for p in "${OUT[@]}"; do
+            echo "::warning file=$p::Outside the '$F' lane (lib/features/$F, test/features/$F, docs/tasks)"
+          done
+
+          if [ "$ENFORCE" = "true" ]; then exit 1; fi
