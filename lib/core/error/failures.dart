@@ -1,7 +1,6 @@
-// lib/core/error/failures.dart
 import 'package:equatable/equatable.dart';
 
-sealed class Failure extends Equatable {
+abstract class Failure extends Equatable {
   const Failure(this.message);
 
   final String message;
@@ -11,7 +10,12 @@ sealed class Failure extends Equatable {
 }
 
 final class ServerFailure extends Failure {
-  const ServerFailure(super.message);
+  const ServerFailure(super.message, {this.statusCode});
+
+  final int? statusCode;
+
+  @override
+  List<Object?> get props => [message, statusCode];
 }
 
 final class CacheFailure extends Failure {
@@ -24,4 +28,8 @@ final class NetworkFailure extends Failure {
 
 final class ValidationFailure extends Failure {
   const ValidationFailure(super.message);
+}
+
+final class UnknownFailure extends Failure {
+  const UnknownFailure(super.message);
 }
