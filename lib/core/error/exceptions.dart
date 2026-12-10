@@ -11,3 +11,9 @@ class CacheException implements Exception {
 
   final String message;
 }
+
+class NetworkException implements Exception {
+  const NetworkException(this.message);
+
+  final String message;
+}
