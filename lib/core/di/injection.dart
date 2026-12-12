@@ -36,8 +36,8 @@ Future<void> configureCoreDependencies() async {
     () => ApiClient(getIt<Dio>(), getIt<DioExceptionMapper>()),
   );
 
-  getIt.registerSingleton<PreferencesStore>(
-    SharedPreferencesStore(SharedPreferencesAsync()),
+  getIt.registerLazySingleton<PreferencesStore>(
+    () => SharedPreferencesStore(SharedPreferencesAsync()),
   );
   getIt.registerSingleton<SecureStore>(
     const FlutterSecureStore(FlutterSecureStorage()),
