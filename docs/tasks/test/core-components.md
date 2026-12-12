@@ -1,7 +1,8 @@
 # Aqdy Core Foundation — Implementation Guide
 
-- **Saved:** 2026-12-10
-- **Branch:** `test/core-components`
+- **Originally saved:** 2026-12-10
+- **Last updated:** 2026-12-12
+- **Original branch:** `test/core-components`
 - **Purpose:** Preserve the decisions and implementation sequence discussed before assigning feature work to the team.
 
 ## 1. Current verified foundation
@@ -13,12 +14,11 @@
 | Dependency injection | `lib/core/di/injection.dart`, wired from `lib/bootstrap.dart` | Implemented and tested |
 | Domain failures | `lib/core/error/exceptions.dart`, `failures.dart` | Implemented; `Failure` is extendable and `ServerFailure` retains `statusCode` |
 | Result and failure mapping | `lib/core/error/result.dart`, `failure_mapper.dart` | Implemented and tested |
-| Storage | `lib/core/services/storage/` | Designed in the conversation, but not present at the time this guide was saved |
+| Storage | `lib/core/services/storage/` | Preferences and secure stores implemented, registered in DI, and tested |
 
-Reported verification during the conversation:
+Latest verification on 2026-12-12:
 
-- Config/network/DI test run: **30 tests passed**.
-- Error-handling test run: **11 tests passed**.
+- Full core test run: **61 tests passed**.
 - `flutter analyze --no-pub`: **No issues found**.
 
 ## 2. Architecture rules
@@ -67,11 +67,12 @@ flutter run --dart-define=ENV=dev --dart-define=BASE_URL=http://10.0.2.2:8000
 
 ### Dependency injection
 
-`configureCoreDependencies()` registers `AppConfig` eagerly and networking lazily. Consequently:
+`configureCoreDependencies()` registers `AppConfig` and `SecureStore` as singletons. Networking and `PreferencesStore` are lazy. Consequently:
 
 - Invalid production configuration fails during startup.
 - Development starts without `BASE_URL`.
 - Dio is not created until real networking is resolved.
+- The preferences plugin is not constructed until `PreferencesStore` is first resolved, so DI tests do not require a preferences platform.
 
 `bootstrap.dart` calls:
 
@@ -111,14 +112,9 @@ Future<Result<Entity>> load() async {
 
 Raw server or exception messages must not automatically become displayed UI text. Map failures to localized messages in the owning feature.
 
-## 6. Storage design — next proposed module
+## 6. Storage implementation
 
-Required packages when implementation begins:
-
-- `shared_preferences`
-- `flutter_secure_storage`
-
-Planned files:
+The existing `shared_preferences` and `flutter_secure_storage` packages back these files:
 
 ```text
 lib/core/services/storage/
@@ -130,11 +126,11 @@ lib/core/services/storage/
 
 - `PreferencesStore`: small non-sensitive values such as theme and locale, using `SharedPreferencesAsync`.
 - `SecureStore`: small sensitive values such as future authentication tokens.
-- Both implementations convert plugin exceptions to generic `CacheException` instances without exposing values.
+- Both implementations convert plugin exceptions to generic `CacheException` instances without exposing keys, values, or plugin details.
+- `SharedPreferencesStore` also converts incorrectly typed reads (`TypeError`) into the same generic cache exception; unrelated errors are not broadly caught.
+- `PreferencesStore` is registered lazily in DI, while `SecureStore` is registered as a singleton.
 - Do not add `clear()` or `deleteAll()` casually; account-scoped deletion should be deliberate.
-- Tests should cover reads, writes, missing values, deletion, and plugin failure mapping.
-
-The full proposed storage code is preserved in the accompanying transcript.
+- Tests cover reads, writes, missing values, deletion, overwriting, type mismatches, and sanitized plugin failures.
 
 ## 7. Tests and verification
 
@@ -148,6 +144,8 @@ test/core/network/api_client_test.dart
 test/core/di/injection_test.dart
 test/core/error/result_test.dart
 test/core/error/failure_mapper_test.dart
+test/core/services/storage/shared_preferences_store_test.dart
+test/core/services/storage/flutter_secure_store_test.dart
 ```
 
 Useful commands:
@@ -161,17 +159,17 @@ The injection test that resolves `ApiClient` without `BASE_URL` intentionally tr
 
 ## 8. Remaining core roadmap
 
-1. Add and test preferences/secure storage, then register the stores in DI.
-2. Add light/dark themes and core-owned app preferences for theme/locale.
-3. Configure EN/AR supported locales and verify automatic LTR/RTL directionality.
-4. Finalize route constants, router composition, and feature-DI registration conventions.
-5. Add minimal shared models and ports for sessions, contract summaries, and entitlements.
-6. Add a local-notification gateway; defer push until a provider is selected.
-7. Replace the counter demo with the routed application shell and root smoke tests.
-8. Before feature tasks, settle backend authentication, AI transport, push, billing, flattened-PDF ownership, and the E2EE protocol as those decisions become applicable.
+1. Add light/dark themes and core-owned app preferences for theme/locale.
+2. Configure EN/AR supported locales and verify automatic LTR/RTL directionality.
+3. Finalize route constants, router composition, and feature-DI registration conventions.
+4. Add minimal shared models and ports for sessions, contract summaries, and entitlements.
+5. Add a local-notification gateway; defer push until a provider is selected.
+6. Replace the counter demo with the routed application shell and root smoke tests.
+7. Before feature tasks, settle backend authentication, AI transport, push, billing, flattened-PDF ownership, and the E2EE protocol as those decisions become applicable.
 
-## 9. Related archive
+## 9. Related task records
 
-The complete chronological questions, answers, code proposals, and reported command output are saved in:
+Storage implementation, tests-first verification, and follow-up error hardening are documented in:
 
-`docs/tasks/test/core-components-transcript.md`
+- `docs/tasks/core/storage-tests.md`
+- `docs/tasks/core/preferences-error-handling.md`
