@@ -48,6 +48,8 @@ class SharedPreferencesStore implements PreferencesStore {
     } on Exception {
       // Do not include preference values or plugin error details here.
       throw const CacheException('Preferences storage operation failed.');
+    } on TypeError {
+      throw const CacheException('Preferences storage operation failed.');
     }
   }
 }

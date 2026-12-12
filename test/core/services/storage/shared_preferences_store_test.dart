@@ -28,6 +28,57 @@ void main() {
     expect(await store.getString('missingString'), isNull);
   });
 
+  test('getBool maps an incorrect stored type to CacheException', () async {
+    final wrongTypeStore = SharedPreferencesStore(
+      _FakeSharedPreferencesAsync({'value': 'not-a-bool'}),
+    );
+
+    await expectLater(
+      wrongTypeStore.getBool('value'),
+      throwsA(
+        isA<CacheException>().having(
+          (error) => error.message,
+          'generic message',
+          'Preferences storage operation failed.',
+        ),
+      ),
+    );
+  });
+
+  test('getInt maps an incorrect stored type to CacheException', () async {
+    final wrongTypeStore = SharedPreferencesStore(
+      _FakeSharedPreferencesAsync({'value': 'not-an-int'}),
+    );
+
+    await expectLater(
+      wrongTypeStore.getInt('value'),
+      throwsA(
+        isA<CacheException>().having(
+          (error) => error.message,
+          'generic message',
+          'Preferences storage operation failed.',
+        ),
+      ),
+    );
+  });
+
+  test('getString maps an incorrect stored type to CacheException', () async {
+    final wrongTypeStore = SharedPreferencesStore(
+      _FakeSharedPreferencesAsync({'value': 7}),
+    );
+
+    await expectLater(
+      wrongTypeStore.getString('value'),
+      throwsA(
+        isA<CacheException>().having(
+          (error) => error.message,
+          'generic message',
+          'Preferences storage operation failed.',
+        ),
+      ),
+    );
+  });
+
   test('writes values that can be read back', () async {
     await store.setBool('enabled', false);
     await store.setInt('launchCount', 8);
