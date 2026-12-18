@@ -108,7 +108,8 @@ Backend groundwork lead (`backend/app/core/`), like hh11909 for `lib/core/`.
 `backend/app/features/me/**`, `backend/requirements.txt` and `backend/.env.example` (their structure; others
 append lines, see "Every dev also owns"), `backend/alembic.ini`,
 `backend/migrations/env.py` and the first migration, `backend/tests/conftest.py`, `backend/tests/core/**`,
-`backend/tests/features/me/**`, `backend/README.md`, `lib/features/auth/**`, `test/features/auth/**`.
+`backend/tests/features/me/**`, `backend/README.md`, `backend/setup.sh`, `backend/setup.bat`,
+`backend/run.sh`, `backend/run.bat`, `lib/features/auth/**`, `test/features/auth/**`.
 In B1 only: the first `models.py` of every backend feature (then each belongs to its feature's owner).
 
 ### Tasks (in order)
@@ -122,7 +123,8 @@ In B1 only: the first `models.py` of every backend feature (then each belongs to
 3. A1 auth screens: login (with forgot password), sign-up, complete profile, Google sign-in on
    `firebase_auth`, with a fake profile data source, styled as in `ui-design.md`. `feature/auth/a1-screens`.
 4. A2 auth on the real `/v1/me`. `feature/auth/a2-real-me`.
-5. D1 deploy the shared test backend to Render. `backend/d1-render`.
+5. D1 setup and run scripts so every dev runs the backend on their own PC against the shared database
+   (Render dropped: it needs a payment method). `backend/d1-local-scripts`.
 
 ### UI
 
@@ -250,7 +252,7 @@ Reminders, both sides.
 ### Owns
 
 `lib/features/reminders/**`, `test/features/reminders/**`, `backend/app/features/reminders/**`,
-`backend/tests/features/reminders/**`.
+`backend/tests/features/reminders/**`, `backend/scheduler.sh`, `backend/scheduler.bat` (R4).
 
 ### Tasks (in order)
 
@@ -260,7 +262,8 @@ Reminders, both sides.
    `send_to_user`, mark sent. `feature/reminders/r2-dispatch`.
 3. R3 reminders screen (upcoming/past), create/edit modal, suggestions from the analysis's `key_dates`.
    `feature/reminders/r3-screen`.
-4. R4 outside scheduler calling dispatch on the shared test backend. `feature/reminders/r4-scheduler`.
+4. R4 scheduler script that runs on the dev's PC and calls dispatch on their local backend every few
+   minutes (`backend/scheduler.bat` and `backend/scheduler.sh`, next to D1's scripts). `feature/reminders/r4-scheduler`.
 
 ### UI
 
@@ -272,7 +275,7 @@ R3 screen on a fake reminders data source; R1 in a local Flask app of your own.
 
 ### Waits on
 
-B1 (tables), N1 (FCM functions) for R2, D1 (deployed backend) for R4. Until then: mocks and fakes.
+B1 (tables), N1 (FCM functions) for R2, D1 (local backend scripts) for R4. Until then: mocks and fakes.
 
 ## Every dev also owns
 
@@ -325,13 +328,13 @@ flowchart LR
 
 ## Switching from fakes to real (integration)
 
-When a backend task merges and is deployed to the shared test backend, the Flutter owner of that screen adds
+When a backend task merges (and its migration is applied to the shared database), the Flutter owner of that screen adds
 the real data source in a small PR. In order: `/v1/me` (MazenGomaa, A2), reminders (8asmalaHesham), chats +
 SSE (Maro3060, F5), history and notifications (nesmaelsayed393), PDF (Maro3060).
 
 ## Rebalancing
 
-If one dev runs ahead or falls behind, D1 (Render deploy) and R4 (scheduler) can move between MazenGomaa
+If one dev runs ahead or falls behind, D1 (local backend scripts) and R4 (scheduler) can move between MazenGomaa
 and 8asmalaHesham. Moving a task means editing this file in a `docs/` PR.
 
 ## Proposals to hh11909 (not done)

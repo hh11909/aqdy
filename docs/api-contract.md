@@ -50,7 +50,7 @@ Job failures arrive as an `error` event on the job stream (below), with the same
 
 ## Health
 
-`GET /health` (no auth) -> `200 {"status": "ok"}`. Used by Render and to wake a sleeping server.
+`GET /health` (no auth) -> `200 {"status": "ok"}`. Used to check that a backend is up.
 
 ## Profile
 
@@ -135,8 +135,8 @@ Rules:
   after the job ended sends the whole result again as the same events, then `done` (or the `error`).
 - If no app is connected to the stream when an **analysis** job ends, Flask sends an FCM push and adds a
   notification (below). Follow-up jobs do not notify.
-- While the testing backend runs on Render's free plan, a job can be cut off when the server sleeps: the
-  stream ends with `error` `internal` and the user uploads again.
+- In the testing phase the backend runs on a dev's PC: if it stops during a job, the stream ends (or the
+  connection drops) and the user uploads again.
 
 ### `GET /v1/chats`
 
@@ -275,7 +275,7 @@ reminder makes it upcoming again.
   Tapping it opens that chat. Then the reminder is `sent: true`.
 - Flask checks for due reminders when an outside scheduler calls `POST /internal/reminders/dispatch`
   with the header `X-Dispatch-Secret` (a Flask setting), every few minutes *(tunable)*. This is not an app
-  endpoint. It works even while the Render test server sleeps, because the call wakes it. So a push can
+  endpoint. In the testing phase the scheduler runs on the dev's PC next to their backend. So a push can
   arrive a few minutes after `remind_at`.
 - Deleting a chat deletes its reminders.
 

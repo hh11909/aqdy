@@ -62,31 +62,26 @@ the config file. Contact him through the team chat.
 
 ## 4. Backend (Flask) and database
 
-Skip this section if `backend/requirements.txt` does not exist yet (the Flask app is not set up), and say so. Flutter-only devs may also skip it and
-point the app at the shared test backend (ask the team for its URL).
+Skip this section if `backend/requirements.txt` does not exist yet (the Flask app is not set up), and say so.
+There is no shared server: each dev who needs real data runs the backend on their own PC, and all of these
+backends use one shared database. A Flutter dev who runs no backend builds without `BASE_URL` and gets fake
+data (section 5).
 
-1. **Python environment** (inside `backend/`):
-
-   ```
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-
-2. **Local settings.** Copy `backend/.env.example` to `backend/.env` and fill it in. `backend/.env`
-   is git-ignored.
-3. **Database (personal).** Each dev uses their own free Supabase project:
-   1. Sign up at supabase.com and create one free project.
-   2. In the project, open **Connect** and copy the **pooler** connection string (the direct one is
-      IPv6-only on the free plan).
-   3. Put it in `backend/.env` as the database URL.
-4. **Gemini key (personal).** Each dev creates their own API key in Google AI Studio with their own
-   Google account and puts it in `backend/.env`. Test with made-up contracts only, never real ones.
-5. **Firebase service account.** Only devs working on push notifications need it. Get the JSON file
-   from Mazen privately; never commit it.
-6. **Run.** Follow `backend/README.md` to create the tables and start Flask. To reach it from a real
-   phone, start it with `--host 0.0.0.0` and allow it in Windows Firewall. The Android emulator
-   reaches the PC at `10.0.2.2`.
+1. **Install.** Run `backend\setup.bat` (Windows; double-click works) or `sh backend/setup.sh` (macOS,
+   Linux, Git Bash). It creates `backend/.venv`, installs the packages and copies `backend/.env.example`
+   to `backend/.env`, which is git-ignored. Run it again after `backend/requirements.txt` changes.
+2. **Database (shared).** Get the shared `aqdy-shared` Supabase URL from Mazen privately and put it in
+   `backend/.env` as `DATABASE_URL`. Never paste it in chat, issues or files. Do not run `alembic` on it
+   from your own branch: the rules are in `backend/README.md` ("Database (shared)").
+3. **Gemini key (personal).** Each dev creates their own API key in Google AI Studio with their own
+   Google account and puts it in `backend/.env` as `GEMINI_API_KEY`. Test with made-up contracts only,
+   never real ones.
+4. **Firebase.** Put the team's Firebase project id in `backend/.env` as `FIREBASE_PROJECT_ID`. Only devs
+   working on push notifications also need the service-account JSON file: get it from Mazen privately;
+   never commit it.
+5. **Run.** `backend\run.bat` or `sh backend/run.sh`, then open `http://localhost:5000/health`. Leave it
+   running while you use the app. Reminder pushes need the reminders scheduler running too (see
+   `backend/README.md` once R4 is merged).
 
 ## 5. Pointing the app at the backend
 

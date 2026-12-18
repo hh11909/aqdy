@@ -68,10 +68,11 @@ beyond the short quotes inside the analysis. Search "by content" searches the an
 ## Reminders
 
 The app creates, edits and deletes reminders through Flask (`/v1/reminders`). An outside scheduler (for
-the testing phase a free cron service; Cloud Scheduler on Cloud Run before launch) calls
+the testing phase a small script on the dev's PC next to their local backend; Cloud Scheduler on Cloud Run
+before launch) calls
 `POST /internal/reminders/dispatch` every few minutes with a secret header. Flask finds the due reminders,
 sends an FCM push to each of the user's devices, adds a `reminder_due` notification and marks the reminder
-sent. The call also wakes the Render server when it sleeps.
+sent.
 
 ## Flutter app
 
@@ -164,14 +165,19 @@ Called across features. Callers mock them from these signatures until the owner'
 
 ## Environments (testing phase)
 
-| | Local dev | Shared test |
-|---|---|---|
-| Flask | each dev's PC (`flask run`, venv) | Render free plan (sleeps after 15 min idle; first request takes 30-60 s) |
-| Database | each dev's own free Supabase project | one shared Supabase project |
-| Gemini | each dev's own AI Studio key (free tier) | a team AI Studio key in Render's settings |
-| Firebase | the one shared project (Spark) | same |
+There is no hosted test server. Each dev runs the backend on their own PC; all of them share one database.
 
-- Flutter devs who do not run Flask point `BASE_URL` at the shared test backend.
+| Part | Where it runs |
+|---|---|
+| Flask | each dev's PC (`backend/setup` and `backend/run` scripts, port 5000) |
+| Database | one shared Supabase project (`aqdy-shared`), migrated only from `develop` |
+| Gemini | each dev's own AI Studio key (free tier) |
+| Firebase | the one shared project (Spark) |
+| Reminders scheduler | a script on the dev's PC calling their local backend (R4) |
+
+- The app reaches a local backend over USB (`adb reverse`), the emulator (`10.0.2.2`), or Tailscale for a
+  release build: [`onboarding.md`](onboarding.md) section 5. Without `BASE_URL` the app uses fake data.
+- Rules for the shared database (only `develop` migrates it): `backend/README.md`.
 - **Test with made-up contracts only.** The Gemini free tier may use prompts to improve Google's products.
 - Before launch: Flask moves to Cloud Run, Gemini moves to Vertex AI (paid, no training on our data), and
   background jobs get a real queue. These are hosting and configuration changes; the API contract stays.
