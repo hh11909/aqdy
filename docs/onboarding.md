@@ -88,7 +88,41 @@ point the app at the shared test backend (ask the team for its URL).
    phone, start it with `--host 0.0.0.0` and allow it in Windows Firewall. The Android emulator
    reaches the PC at `10.0.2.2`.
 
-## 5. Done
+## 5. Pointing the app at the backend
+
+The app reads the backend URL at build time from `--dart-define=BASE_URL=...`. Never write a URL into
+`lib/core/config/app_config.dart`. Without `BASE_URL` the app runs with fake data and no backend.
+
+**Local testing (debug).** No IP needed:
+
+- Real phone over USB: forward the port, then run against localhost.
+
+  ```
+  adb reverse tcp:5000 tcp:5000
+  flutter run --dart-define=BASE_URL=http://127.0.0.1:5000
+  ```
+
+  Run `adb reverse` again after you reconnect the phone.
+- Android emulator: `flutter run --dart-define=BASE_URL=http://10.0.2.2:5000`.
+
+**Release build (backend on a PC over Tailscale).** A release build defaults to `ENV=prod`, which
+rejects any `BASE_URL` that is not HTTPS. Tailscale gives the PC a fixed HTTPS name:
+
+1. On the PC that runs Flask: install Tailscale, and turn on MagicDNS and HTTPS certificates in the
+   tailnet admin console.
+2. Start Flask, then run `tailscale serve --bg 5000`. It prints the URL,
+   `https://<pc-name>.<tailnet>.ts.net`.
+3. Build with that URL:
+
+   ```
+   flutter build apk --release --dart-define=BASE_URL=https://<pc-name>.<tailnet>.ts.net
+   ```
+
+Every phone that runs this build needs the Tailscale app and must be in the tailnet (or have the PC
+shared with it). The PC must be on with Flask running while the app is used. If the APK is signed with a
+release keystore, its SHA-1 and SHA-256 must be added in Firebase (section 3), or Google sign-in fails.
+
+## 6. Done
 
 Give the dev a short summary: each section OK or what is still open (for example "waiting for Mazen
 to add fingerprints"). Then start the task (AGENTS.md section 5).
