@@ -5,34 +5,49 @@ calls Gemini. See `docs/architecture.md` and `docs/api-contract.md` at the repo 
 
 ## Setup
 
-Needs Python 3.12 or newer. From `backend/`:
+Needs Python 3.12 or newer. Run the setup script once per machine (and again after `requirements.txt`
+changes). It creates `.venv`, installs the packages and copies `.env.example` to `.env` if there is none:
 
 ```sh
-python -m venv .venv
-.venv/Scripts/activate        # Windows (Git Bash: source .venv/Scripts/activate)
-# source .venv/bin/activate   # macOS / Linux
-pip install -r requirements.txt
-cp .env.example .env          # then fill in .env; never commit it
+backend\setup.bat            # Windows: double-click it, or run it from cmd
+sh backend/setup.sh          # macOS, Linux, Git Bash
 ```
 
-`DATABASE_URL` is your Supabase **transaction pooler** URL (port 6543) with the psycopg 3 driver:
-`postgresql+psycopg://USER:PASSWORD@HOST:6543/postgres`.
+Then fill in `backend/.env` (git-ignored, never commit it):
+
+- `DATABASE_URL`: the team's **shared** Supabase database (`aqdy-shared`). Ask Mazen for the URL
+  privately; never paste it in chat, issues or files. It is the transaction pooler URL (port 6543) with
+  the psycopg 3 driver: `postgresql+psycopg://USER:PASSWORD@HOST:6543/postgres`.
+- `GEMINI_API_KEY`: your own key from Google AI Studio. Test with made-up contracts only.
+- `FIREBASE_PROJECT_ID`: the team's Firebase project id.
 
 Plan limits per month (`PLAN_STANDARD_SCANS`, `PLAN_STANDARD_EXPORTS`, `PLAN_PRO_SCANS`, `PLAN_PRO_EXPORTS`)
 are optional: by default Standard has 10 scans and 5 exports, Pro is unlimited. Empty means unlimited.
 
-## Database
-
-```sh
-alembic upgrade head          # create or update the tables
-```
-
 ## Run
 
 ```sh
-flask --app app:create_app run                  # http://localhost:5000/health
-flask --app app:create_app run --host 0.0.0.0   # reachable from a phone on the same network
+backend\run.bat              # Windows
+sh backend/run.sh            # macOS, Linux, Git Bash
 ```
+
+The backend runs on your own PC at `http://localhost:5000` (check `http://localhost:5000/health`). Extra
+arguments go to `flask run`, e.g. `sh backend/run.sh --host 0.0.0.0` to reach it from a phone on the same
+Wi-Fi. How the app reaches it (USB, emulator, Tailscale): `docs/onboarding.md`. Each dev runs their own
+backend; everyone shares one database.
+
+## Database (shared)
+
+Every dev's backend uses the one shared database, so its tables must always match `develop`:
+
+- **Only migrate from `develop`.** After a PR with a migration merges, its author runs, in `backend/` on an up-to-date
+  `develop`: `.venv/Scripts/python -m alembic upgrade head` (macOS/Linux: `.venv/bin/python -m alembic upgrade head`).
+- **Never run `alembic upgrade` or `downgrade` on the shared database from your own branch.** An
+  unmerged migration moves the shared database to a revision nobody else has, and every other backend
+  breaks. Try a new migration on your own database first: your own free Supabase project, or the local
+  test database (`TEST_DATABASE_URL`, below).
+- The data is shared too: use only made-up test accounts and contracts, and do not change other devs'
+  rows by hand.
 
 ## Test
 
