@@ -2,7 +2,7 @@ import io
 import pytest
 import uuid
 from datetime import datetime
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from firebase_admin import auth as fb_auth
 
@@ -389,6 +389,213 @@ def _stream(client, mock_session, auth_header, job, result):
     response = client.get(f"/v1/jobs/{job.id}/events", headers=auth_header)
     assert response.status_code == 200
     return _sse_events(response.get_data(as_text=True))
+def test_stream_job_events_own_job_200(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+    assistant_id = uuid.uuid4()
+
+    mock_job = Job(id=job_id, user_id="user-1", chat_id=chat_id, message_id=job_id, kind="follow_up")
+    mock_job.status = "completed"
+    mock_job.result_message_id = assistant_id
+
+    mock_assistant = Message(id=assistant_id, chat_id=chat_id, role="assistant", kind="follow_up",
+                             text="part one part two")
+
+    mock_session.get.side_effect = lambda cls, ident: mock_job if cls is Job else mock_assistant
+    mock_session.execute.return_value.scalars.return_value.first.return_value = mock_assistant
+
+    events = _stream(client, mock_session, auth_header, mock_job, mock_assistant)
+    assert events == [
+        ("answer", {"md": "part one part two"}),
+        ("done", {"message_id": str(assistant_id)}),
+    ]
+
+
+def test_get_chat_own_200(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    user_message_id = uuid.uuid4()
+    analysis_message_id = uuid.uuid4()
+    analysis_id = uuid.uuid4()
+
+    mock_chat = Chat(
+        id=chat_id, user_id="user-1", title="New Chat",
+        created_at=datetime(2026, 12, 18, 9, 0, 0),
+    )
+    m_user = Message(
+        id=user_message_id, chat_id=chat_id, role="user",
+        text="Analyze this", file_count=1,
+        created_at=datetime(2026, 12, 18, 9, 1, 0), kind=None,
+    )
+    m_analysis = Message(
+        id=analysis_message_id, chat_id=chat_id, role="assistant",
+        kind="analysis", text=None, file_count=0,
+        created_at=datetime(2026, 12, 18, 9, 2, 0),
+    )
+
+    def mock_get(cls, ident):
+        if cls is Chat:
+            return mock_chat
+        return None
+
+    mock_session.get.side_effect = mock_get
+
+    msg_scalars = MagicMock()
+    msg_scalars.all.return_value = [m_user, m_analysis]
+    msg_result = MagicMock()
+    msg_result.scalars.return_value = msg_scalars
+
+    analysis_result = MagicMock()
+    analysis_result.all.return_value = [(analysis_message_id, analysis_id)]
+
+    job_scalars = MagicMock()
+    job_scalars.first.return_value = None
+    job_result = MagicMock()
+    job_result.scalars.return_value = job_scalars
+
+    mock_session.execute.side_effect = [msg_result, analysis_result, job_result]
+
+    response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["chat_id"] == str(chat_id)
+    assert data["title"] == "New Chat"
+    assert data["pending_job_id"] is None
+    assert len(data["messages"]) == 2
+    assert data["messages"][0]["role"] == "user"
+    assert data["messages"][0]["text"] == "Analyze this"
+    assert data["messages"][0]["file_count"] == 1
+    assert "kind" not in data["messages"][0]
+    assert data["messages"][1]["role"] == "assistant"
+    assert data["messages"][1]["kind"] == "analysis"
+    assert data["messages"][1]["analysis_id"] == str(analysis_id)
+
+
+def test_get_chat_pending_job(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    job_id = uuid.uuid4()
+
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Chat",
+                     created_at=datetime(2026, 12, 18, 9, 0, 0))
+    pending_job = Job(id=job_id, user_id="user-1", chat_id=chat_id,
+                      message_id=uuid.uuid4(), kind="analysis", status="queued")
+
+    def mock_get(cls, ident):
+        if cls is Chat:
+            return mock_chat
+        return None
+
+    mock_session.get.side_effect = mock_get
+
+    empty_scalars = MagicMock()
+    empty_scalars.all.return_value = []
+    empty_result = MagicMock()
+    empty_result.scalars.return_value = empty_scalars
+    empty_result.all.return_value = []
+
+    job_scalars = MagicMock()
+    job_scalars.first.return_value = pending_job
+    job_result = MagicMock()
+    job_result.scalars.return_value = job_scalars
+
+    mock_session.execute.side_effect = [empty_result, empty_result, job_result]
+
+    response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["pending_job_id"] == str(job_id)
+
+
+def test_get_chat_missing_404(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    mock_session.get.side_effect = lambda cls, ident: None
+    response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_get_chat_other_user_404(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    mock_chat = Chat(id=chat_id, user_id="user-2", title="Other")
+    mock_session.get.side_effect = lambda cls, ident: mock_chat if cls is Chat else None
+    response = client.get(f"/v1/chats/{chat_id}", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_get_chat_no_token_401(client, fake_firebase):
+    response = client.get(f"/v1/chats/{uuid.uuid4()}")
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
+
+
+def test_get_analysis_own_200(client, mock_session, fake_firebase, auth_header):
+    chat_id = uuid.uuid4()
+    analysis_id = uuid.uuid4()
+
+    mock_analysis = Analysis(
+        id=analysis_id, chat_id=chat_id, message_id=uuid.uuid4(),
+        schema_version="1", prompt_version="v1",
+        data={"risk_level": "caution", "contract_title": "T"},
+        risk_level="caution", contract_type="employment",
+        created_at=datetime(2026, 12, 18, 9, 0, 0),
+    )
+    mock_chat = Chat(id=chat_id, user_id="user-1", title="Chat")
+
+    def mock_get(cls, ident):
+        if cls is Analysis:
+            return mock_analysis
+        if cls is Chat:
+            return mock_chat
+        return None
+
+    mock_session.get.side_effect = mock_get
+
+    response = client.get(f"/v1/analyses/{analysis_id}", headers=auth_header)
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["analysis_id"] == str(analysis_id)
+    assert data["chat_id"] == str(chat_id)
+    assert data["schema_version"] == "1"
+    assert data["prompt_version"] == "v1"
+    assert data["data"] == {"risk_level": "caution", "contract_title": "T"}
+    assert data["risk_level"] == "caution"
+    assert data["contract_type"] == "employment"
+
+
+def test_get_analysis_missing_404(client, mock_session, fake_firebase, auth_header):
+    analysis_id = uuid.uuid4()
+    mock_session.get.side_effect = lambda cls, ident: None
+    response = client.get(f"/v1/analyses/{analysis_id}", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_get_analysis_other_user_404(client, mock_session, fake_firebase, auth_header):
+    analysis_id = uuid.uuid4()
+    mock_analysis = Analysis(
+        id=analysis_id, chat_id=uuid.uuid4(), message_id=uuid.uuid4(),
+        schema_version="1", prompt_version="v1", data={},
+        risk_level="safe", contract_type="rental",
+    )
+    mock_chat = Chat(id=mock_analysis.chat_id, user_id="user-2", title="Other")
+
+    def mock_get(cls, ident):
+        if cls is Analysis:
+            return mock_analysis
+        if cls is Chat:
+            return mock_chat
+        return None
+
+    mock_session.get.side_effect = mock_get
+    response = client.get(f"/v1/analyses/{analysis_id}", headers=auth_header)
+    assert response.status_code == 404
+    assert response.get_json()["code"] == "not_found"
+
+
+def test_get_analysis_no_token_401(client, fake_firebase):
+    response = client.get(f"/v1/analyses/{uuid.uuid4()}")
+    assert response.status_code == 401
+    assert response.get_json()["error"]["code"] == "unauthorized"
 
 
 def _ended_job(kind, status="completed", error_code=None):

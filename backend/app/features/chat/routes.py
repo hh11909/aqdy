@@ -185,3 +185,79 @@ def stream_job_events(job_id):
 
     # stream_with_context keeps the app context (and its DB session teardown) until the stream ends.
     return Response(stream_with_context(event_stream()), mimetype="text/event-stream")
+
+
+@bp.route("/v1/chats/<uuid:chat_id>", methods=["GET"])
+@require_auth
+def get_chat(chat_id):
+    user_id = g.user_id
+    chat = session.get(Chat, chat_id)
+    if not chat or chat.user_id != user_id:
+        return jsonify({"code": "not_found", "message": "Chat not found"}), 404
+
+    messages = session.execute(
+        select(Message)
+        .where(Message.chat_id == chat.id)
+        .order_by(Message.created_at.asc())
+    ).scalars().all()
+
+    # message_id -> analysis_id for analysis-kind messages.
+    analysis_rows = session.execute(
+        select(Analysis.message_id, Analysis.id)
+        .where(Analysis.chat_id == chat.id)
+    ).all()
+    analysis_by_message = {str(mid): str(aid) for mid, aid in analysis_rows}
+
+    pending_job = session.execute(
+        select(Job)
+        .where(Job.chat_id == chat.id, Job.status.in_(["queued", "running"]))
+        .order_by(Job.created_at.desc())
+    ).scalars().first()
+
+    items = []
+    for m in messages:
+        item = {
+            "message_id": str(m.id),
+            "role": m.role,
+            "text": m.text,
+            "file_count": m.file_count,
+            "created_at": m.created_at.isoformat(),
+        }
+        if m.kind == "analysis":
+            item["kind"] = "analysis"
+            item["analysis_id"] = analysis_by_message.get(str(m.id))
+        elif m.kind == "follow_up":
+            item["kind"] = "follow_up"
+            item["md"] = m.text or ""
+        items.append(item)
+
+    return jsonify({
+        "chat_id": str(chat.id),
+        "title": chat.title,
+        "created_at": chat.created_at.isoformat(),
+        "messages": items,
+        "pending_job_id": str(pending_job.id) if pending_job else None,
+    }), 200
+
+
+@bp.route("/v1/analyses/<uuid:analysis_id>", methods=["GET"])
+@require_auth
+def get_analysis(analysis_id):
+    user_id = g.user_id
+    analysis = session.get(Analysis, analysis_id)
+    if not analysis:
+        return jsonify({"code": "not_found", "message": "Analysis not found"}), 404
+    chat = session.get(Chat, analysis.chat_id)
+    if not chat or chat.user_id != user_id:
+        return jsonify({"code": "not_found", "message": "Analysis not found"}), 404
+
+    return jsonify({
+        "analysis_id": str(analysis.id),
+        "chat_id": str(analysis.chat_id),
+        "created_at": analysis.created_at.isoformat(),
+        "schema_version": analysis.schema_version,
+        "prompt_version": analysis.prompt_version,
+        "data": analysis.data,
+        "risk_level": analysis.risk_level,
+        "contract_type": analysis.contract_type,
+    }), 200
