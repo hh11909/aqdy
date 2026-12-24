@@ -1,28 +1,21 @@
+import 'package:aqdy/core/theme/app_risk_colors.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Foreground and container colors for a risk level, using the theme's
-/// `error` / `tertiary` / `primary` slots until the shared risk extension
-/// (G6) lands.
+/// Foreground and container colors for a risk level, from the shared
+/// [AppRiskColors] extension so chat and drawer stay consistent.
 ({Color foreground, Color container}) riskColors(
   BuildContext context,
   RiskLevel level,
 ) {
-  final colors = Theme.of(context).colorScheme;
-  return switch (level) {
-    RiskLevel.danger => (
-      foreground: colors.error,
-      container: colors.errorContainer,
-    ),
-    RiskLevel.caution => (
-      foreground: colors.tertiary,
-      container: colors.tertiary.withValues(alpha: 0.12),
-    ),
-    RiskLevel.safe => (
-      foreground: colors.primary,
-      container: colors.primary.withValues(alpha: 0.10),
-    ),
+  final risk =
+      Theme.of(context).extension<AppRiskColors>() ?? AppRiskColors.light;
+  final pair = switch (level) {
+    RiskLevel.danger => risk.danger,
+    RiskLevel.caution => risk.caution,
+    RiskLevel.safe => risk.safe,
   };
+  return (foreground: pair.foreground, container: pair.container);
 }
 
 /// Severity uses the same three colors as the risk levels: high = danger,

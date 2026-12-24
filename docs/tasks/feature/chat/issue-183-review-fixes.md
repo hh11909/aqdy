@@ -47,7 +47,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Markdown hardening: no AI-embedded images (imageBuilder renders nothing/alt text only), plain non-tappable links, per-block text direction helper. (findings 1, 15, part of 7)
 - [x] 2. Never default unknown risk/severity to reassuring values (findings 2); tests for missing + unknown on both fields.
-- [ ] 3. Shared `AppRiskColors` for chat risk/severity styles (finding 14).
+- [x] 3. Shared `AppRiskColors` for chat risk/severity styles (finding 14).
 - [ ] 4. Per-analysis failure tolerance + parallel fetch in `fetchChat` (finding 9).
 - [ ] 5. Error mapping and `ChatErrorCard`: 502/503 service waking up, quota reset with date/day, plan-limit Upgrade button, Try again button (findings 4, 13).
 - [ ] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
@@ -78,3 +78,4 @@ _None yet._
 - 2026-12-24: task file created.
 - 2026-12-24: step 1 markdown hardening (no images, plain links); `fix(chat): block markdown images and make links plain`.
 - 2026-12-24: step 2 unknown/missing risk & severity -> caution/medium; `fix(chat): no reassuring defaults for risk and severity`.
+- 2026-12-24: step 3 chat risk/severity colors from shared AppRiskColors; `fix(chat): use shared AppRiskColors`.
