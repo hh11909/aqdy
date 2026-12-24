@@ -73,20 +73,37 @@ class _ChatPageState extends State<ChatPage> {
     cubit.send(text: text);
   }
 
-  Future<void> _pickAttachment() async {
-    final source = await showAttachmentSourceSheet(context);
-    if (source == null || !mounted) return;
+  Future<void> _pickAttachment({AttachmentSource? source}) async {
+    final chosen = source ?? await showAttachmentSourceSheet(context);
+    if (chosen == null || !mounted) return;
 
     final List<ChatAttachment> files;
     try {
-      files = await widget.attachmentPicker.pickAttachments(source: source);
+      files = await widget.attachmentPicker.pickAttachments(source: chosen);
     } on Exception {
-      // No file browser/camera available or the picker failed: nothing to
-      // attach.
+      if (!mounted) return;
+      final message = context.chatL10n.attachmentPickerFailed;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     if (files.isEmpty || !mounted) return;
     context.read<ChatCubit>().attach(files);
+
+    if (chosen == AttachmentSource.camera) {
+      final l10n = context.chatL10n;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.cameraPhotoAttached),
+            action: SnackBarAction(
+              label: l10n.takeAnotherPage,
+              onPressed: () => _pickAttachment(source: AttachmentSource.camera),
+            ),
+          ),
+        );
+    }
   }
 
   void _scrollToBottom() {
@@ -225,7 +242,7 @@ class _ChatPageState extends State<ChatPage> {
                   controller: _controller,
                   state: state,
                   onSend: _send,
-                  onAttach: _pickAttachment,
+                  onAttach: () => _pickAttachment(),
                   onRemoveAttachment: context
                       .read<ChatCubit>()
                       .removeAttachment,

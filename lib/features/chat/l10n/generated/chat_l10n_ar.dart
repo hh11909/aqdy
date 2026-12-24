@@ -259,4 +259,13 @@ class ChatL10nAr extends ChatL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get attachmentPickerFailed => 'تعذّر فتح الكاميرا أو منتقي الملفات. تحقّق من الأذونات وحاول مرة أخرى';
+
+  @override
+  String get cameraPhotoAttached => 'تم إرفاق الصورة';
+
+  @override
+  String get takeAnotherPage => 'التقط صفحة أخرى';
 }

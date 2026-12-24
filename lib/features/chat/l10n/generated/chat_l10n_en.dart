@@ -253,4 +253,13 @@ class ChatL10nEn extends ChatL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get attachmentPickerFailed => 'Couldn\'t open the camera or file picker. Check permissions and try again';
+
+  @override
+  String get cameraPhotoAttached => 'Photo attached';
+
+  @override
+  String get takeAnotherPage => 'Take another page';
 }

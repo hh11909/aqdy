@@ -284,6 +284,84 @@ void main() {
       expect(picker.sources, [AttachmentSource.camera, AttachmentSource.drive]);
     });
 
+    testWidgets('a picker error shows a localized message', (tester) async {
+      final repository = FakeChatRepository();
+      final picker = FakeAttachmentPicker()..error = Exception('denied');
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      expect(picker.calls, 1);
+      expect(
+        find.text(
+          'Couldn\'t open the camera or file picker. Check permissions and try '
+          'again',
+        ),
+        findsOneWidget,
+      );
+      expect(cubit.state.pendingAttachments, isEmpty);
+    });
+
+    testWidgets('a picker error message is localized in Arabic', (
+      tester,
+    ) async {
+      final picker = FakeAttachmentPicker()..error = Exception('denied');
+      await pumpChat(
+        tester,
+        FakeChatRepository(),
+        language: 'ar',
+        attachmentPicker: picker,
+      );
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اختيار من الجهاز'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'تعذّر فتح الكاميرا أو منتقي الملفات. تحقّق من الأذونات وحاول مرة '
+          'أخرى',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('camera capture offers taking another page', (tester) async {
+      final repository = FakeChatRepository();
+      final picker = FakeAttachmentPicker()..next = const [imageAttachment];
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await tester.tap(find.byIcon(Icons.attach_file));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Photo attached'), findsOneWidget);
+      expect(find.text('Take another page'), findsOneWidget);
+      expect(cubit.state.pendingAttachments, hasLength(1));
+
+      await tester.tap(find.text('Take another page'));
+      await tester.pumpAndSettle();
+
+      expect(picker.sources, [
+        AttachmentSource.camera,
+        AttachmentSource.camera,
+      ]);
+      expect(cubit.state.pendingAttachments, hasLength(2));
+    });
+
     testWidgets('dismissing the file picker adds nothing', (tester) async {
       final repository = FakeChatRepository();
       final picker = FakeAttachmentPicker();
@@ -342,11 +420,13 @@ void main() {
       expect(find.text('lease_agreement.pdf'), findsOneWidget);
       // Placeholder analysis shows skeleton blocks while waiting.
       expect(find.byType(ChatSkeletonBox), findsWidgets);
+      expect(picker.clearCalls, 0);
 
       controller.add(
         const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
       );
       await tester.pumpAndSettle();
+      expect(picker.clearCalls, 1);
     });
 
     testWidgets('composer stays above the keyboard inset', (tester) async {

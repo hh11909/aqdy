@@ -529,6 +529,24 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file} other{{count} files}}'**
   String filesCount(int count);
+
+  /// Snackbar shown when opening the camera or file picker fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the camera or file picker. Check permissions and try again'**
+  String get attachmentPickerFailed;
+
+  /// Snackbar shown after a camera photo is attached, with an action to take another page.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached'**
+  String get cameraPhotoAttached;
+
+  /// Snackbar action that reopens the camera to attach one more page.
+  ///
+  /// In en, this message translates to:
+  /// **'Take another page'**
+  String get takeAnotherPage;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

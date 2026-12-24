@@ -326,5 +326,17 @@
         "type": "int"
       }
     }
+  },
+  "attachmentPickerFailed": "Couldn't open the camera or file picker. Check permissions and try again",
+  "@attachmentPickerFailed": {
+    "description": "Snackbar shown when opening the camera or file picker fails."
+  },
+  "cameraPhotoAttached": "Photo attached",
+  "@cameraPhotoAttached": {
+    "description": "Snackbar shown after a camera photo is attached, with an action to take another page."
+  },
+  "takeAnotherPage": "Take another page",
+  "@takeAnotherPage": {
+    "description": "Snackbar action that reopens the camera to attach one more page."
   }
 }

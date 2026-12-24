@@ -326,5 +326,17 @@
         "type": "int"
       }
     }
+  },
+  "attachmentPickerFailed": "تعذّر فتح الكاميرا أو منتقي الملفات. تحقّق من الأذونات وحاول مرة أخرى",
+  "@attachmentPickerFailed": {
+    "description": "Snackbar shown when opening the camera or file picker fails."
+  },
+  "cameraPhotoAttached": "تم إرفاق الصورة",
+  "@cameraPhotoAttached": {
+    "description": "Snackbar shown after a camera photo is attached, with an action to take another page."
+  },
+  "takeAnotherPage": "التقط صفحة أخرى",
+  "@takeAnotherPage": {
+    "description": "Snackbar action that reopens the camera to attach one more page."
   }
 }

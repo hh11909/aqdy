@@ -96,9 +96,26 @@ Future<List<PickedDeviceFile>> pickDeviceFiles() async {
   ];
 }
 
+/// One camera capture call: the platform camera with optional compression.
+typedef CameraPickImage = Future<XFile?> Function({
+  required ImageSource source,
+  double? maxWidth,
+  int? imageQuality,
+});
+
+/// Camera photos are capped so a page stays readable but uploads stay small.
+const cameraPhotoMaxWidth = 2000.0;
+const cameraPhotoQuality = 85;
+
 /// Default camera source: one photo taken with the device camera.
-Future<PickedDeviceFile?> captureDevicePhoto() async {
-  final image = await ImagePicker().pickImage(source: ImageSource.camera);
+Future<PickedDeviceFile?> captureDevicePhoto({
+  CameraPickImage? pickImage,
+}) async {
+  final image = await (pickImage ?? ImagePicker().pickImage)(
+    source: ImageSource.camera,
+    maxWidth: cameraPhotoMaxWidth,
+    imageQuality: cameraPhotoQuality,
+  );
   if (image == null) return null;
   return PickedDeviceFile(
     name: image.name,
