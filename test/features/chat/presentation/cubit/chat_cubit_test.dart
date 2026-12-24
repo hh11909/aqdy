@@ -202,12 +202,128 @@ void main() {
       expect(cubit.state.chatId, 'chat-1');
       expect(cubit.state.errorCode, ChatErrorCode.aiFailed);
 
+      // The picked file is kept for retry; without it a text-only follow-up
+      // is still blocked.
+      expect(cubit.state.pendingAttachments, const [pdfAttachment]);
+      cubit.removeAttachment(pdfAttachment);
       await cubit.send(text: 'What about the deposit?');
 
       expect(repository.calls, hasLength(1));
       expect(cubit.state.messages, hasLength(1));
       expect(cubit.state.composerIssue, ComposerIssue.analysisContractRequired);
       expect(cubit.state.isBusy, isFalse);
+    });
+
+    test('a failed analysis keeps files and text for retry and clears only '
+        'on success', () async {
+      var releases = 0;
+      final retryCubit = ChatCubit(
+        repository,
+        saver,
+        now: () => _now,
+        releaseTemporaryFiles: () async => releases++,
+      );
+      addTearDown(retryCubit.close);
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      retryCubit.attach(const [pdfAttachment]);
+
+      final sending = retryCubit.send(text: 'Review this');
+      await pumpEventQueue();
+      controller.add(const ChatErrorEvent(ChatErrorCode.aiFailed));
+      await pumpEventQueue();
+      await sending;
+
+      expect(retryCubit.state.pendingAttachments, const [pdfAttachment]);
+      expect(retryCubit.state.failedSendText, 'Review this');
+      expect(retryCubit.state.errorCode, ChatErrorCode.aiFailed);
+      expect(releases, 0);
+
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+
+      await retryCubit.retry();
+
+      expect(repository.calls, hasLength(2));
+      expect(repository.calls.last['attachments'], const [pdfAttachment]);
+      expect(repository.calls.last['text'], 'Review this');
+      expect(retryCubit.state.pendingAttachments, isEmpty);
+      expect(retryCubit.state.failedSendText, isNull);
+      expect(retryCubit.state.errorCode, isNull);
+      expect(retryCubit.state.messages.whereType<UserMessage>(), hasLength(1));
+      expect(releases, 1);
+    });
+
+    test('retry after a failed send resends the kept files and text', () async {
+      repository.sendResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      cubit.attach(const [pdfAttachment]);
+      await cubit.send(text: 'Check this');
+      expect(cubit.state.pendingAttachments, const [pdfAttachment]);
+
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+
+      await cubit.retry();
+
+      expect(repository.calls, hasLength(2));
+      expect(repository.calls.last['attachments'], const [pdfAttachment]);
+      expect(repository.calls.last['text'], 'Check this');
+      expect(cubit.state.pendingAttachments, isEmpty);
+      expect(cubit.state.failedSendText, isNull);
+      expect(cubit.state.errorCode, isNull);
+    });
+
+    test('a successful send clears temp files once', () async {
+      var releases = 0;
+      final tracked = ChatCubit(
+        repository,
+        saver,
+        now: () => _now,
+        releaseTemporaryFiles: () async => releases++,
+      );
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+      tracked.attach(const [pdfAttachment]);
+
+      try {
+        await tracked.send(text: 'Review this');
+        expect(releases, 1);
+      } finally {
+        await tracked.close();
+      }
+      expect(releases, 1);
+    });
+
+    test('closing a chat with kept failed files clears temp files', () async {
+      var releases = 0;
+      final tracked = ChatCubit(
+        repository,
+        saver,
+        now: () => _now,
+        releaseTemporaryFiles: () async => releases++,
+      );
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatErrorEvent(ChatErrorCode.aiFailed),
+      ]);
+      tracked.attach(const [pdfAttachment]);
+
+      await tracked.send(text: 'Review this');
+      expect(tracked.state.pendingAttachments, const [pdfAttachment]);
+      expect(releases, 0);
+
+      await tracked.close();
+      expect(releases, 1);
     });
 
     test(
@@ -663,6 +779,23 @@ void main() {
 
       expect(cubit.state.isLoadingChat, isFalse);
       expect(cubit.state.messages, hasLength(3));
+    });
+
+    test('retry after a failed open fetches the same chat again', () async {
+      repository.fetchResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      await cubit.openChat('chat-1');
+      expect(cubit.state.errorCode, ChatErrorCode.network);
+      expect(cubit.state.messages, isEmpty);
+
+      repository.fetchResults.add(Result.success(savedConversation));
+      await cubit.retry();
+
+      expect(repository.fetchCalls, ['chat-1', 'chat-1']);
+      expect(cubit.state.chatId, 'chat-1');
+      expect(cubit.state.messages, savedConversation.messages);
+      expect(cubit.state.errorCode, isNull);
     });
 
     test('resumes a pending follow-up job from its job id', () async {

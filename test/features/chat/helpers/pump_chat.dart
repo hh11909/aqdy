@@ -31,6 +31,7 @@ Future<ChatCubit> pumpChat(
     repository,
     saver,
     now: () => DateTime(2026, 12, 18, 10, 42),
+    releaseTemporaryFiles: picker.clearTemporaryFiles,
   );
   addTearDown(cubit.close);
 

@@ -151,7 +151,10 @@ class _ChatPageState extends State<ChatPage> {
   void _restoreFailedText(ChatState state) {
     final failedText = state.failedSendText;
     if (failedText == null) {
-      _lastFailedText = null;
+      if (_lastFailedText != null) {
+        _lastFailedText = null;
+        _controller.clear();
+      }
     } else if (failedText != _lastFailedText) {
       _lastFailedText = failedText;
       _fillComposer(failedText);
@@ -208,6 +211,7 @@ class _ChatPageState extends State<ChatPage> {
                             ChatErrorCard(
                               code: state.errorCode!,
                               quotaResetAt: state.quotaResetAt,
+                              onRetry: () => context.read<ChatCubit>().retry(),
                               onUpgrade: () =>
                                   context.go(AppRoutes.subscription),
                             ),

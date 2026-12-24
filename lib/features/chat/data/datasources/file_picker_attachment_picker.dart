@@ -29,10 +29,15 @@ class FilePickerAttachmentPicker implements AttachmentPicker {
   const FilePickerAttachmentPicker({
     this.pickFiles = pickDeviceFiles,
     this.capturePhoto = captureDevicePhoto,
+    this.clearCache = clearCachedFiles,
   });
 
   final Future<List<PickedDeviceFile>> Function() pickFiles;
   final Future<PickedDeviceFile?> Function() capturePhoto;
+  final Future<void> Function() clearCache;
+
+  @override
+  Future<void> clearTemporaryFiles() => clearCache();
 
   @override
   Future<List<ChatAttachment>> pickAttachments({
@@ -101,3 +106,6 @@ Future<PickedDeviceFile?> captureDevicePhoto() async {
     readBytes: () async => await image.length(),
   );
 }
+
+/// Default temp-file cleanup: removes cached files created by the pickers.
+Future<void> clearCachedFiles() => FilePicker.clearTemporaryFiles();

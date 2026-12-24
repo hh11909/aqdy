@@ -50,7 +50,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 3. Shared `AppRiskColors` for chat risk/severity styles (finding 14).
 - [x] 4. Per-analysis failure tolerance + parallel fetch in `fetchChat` (finding 9).
 - [x] 5. Error mapping and `ChatErrorCard`: 502/503 service waking up, quota reset with date/day, plan-limit Upgrade button, Try again button (findings 4, 13).
-- [ ] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
+- [x] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
 - [ ] 7. Temp-file cleanup after upload and camera compression params + picker error surface (findings 6, 11, 16).
 - [ ] 8. Route replace to `/chat/:id` when chat id arrives without rebuilding (finding 3).
 - [ ] 9. Scroll to new answer once, not each streaming piece; skeleton wait hint (findings 5).
@@ -81,3 +81,4 @@ _None yet._
 - 2026-12-24: step 3 chat risk/severity colors from shared AppRiskColors; `fix(chat): use shared AppRiskColors`.
 - 2026-12-24: step 4 parallel analysis fetch + inline failure per analysis; `fix(chat): load analyses in parallel and tolerate one failure`.
 - 2026-12-24: step 5 502/503 waking-up error, quota reset with date, card Upgrade/Try again actions; `fix(chat): map waking-up errors and add error card actions`.
+- 2026-12-24: step 6 cubit retry keeps files/text until success, retries failed send/analysis/open, temp cleanup on success/close; `fix(chat): keep failed files and text for retry`.

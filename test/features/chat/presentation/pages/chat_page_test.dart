@@ -12,10 +12,12 @@ import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_empty_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/follow_up_message_view.dart';
+import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
 import 'package:aqdy/shared/widgets/app_chat_input_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -628,6 +630,47 @@ void main() {
       expect(find.text('Danger'), findsNothing);
     });
 
+    testWidgets('Try again on the error card retries the failed analysis', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      final cubit = await pumpChat(
+        tester,
+        repository,
+        attachmentPicker: picker,
+      );
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+      controller.add(const ChatErrorEvent(ChatErrorCode.aiFailed));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(cubit.state.pendingAttachments, hasLength(1));
+
+      repository.sendResults.add(const Result.success(analysisJob));
+      repository.streams[analysisJob.jobId] = Stream.fromIterable(const [
+        ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
+      ]);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, hasLength(2));
+      expect(repository.calls.last['attachments'], hasLength(1));
+      expect(find.byType(ChatErrorCard), findsNothing);
+      expect(cubit.state.pendingAttachments, isEmpty);
+      expect(cubit.state.messages.whereType<UserMessage>(), hasLength(1));
+      expect(picker.clearCalls, 1);
+    });
+
     testWidgets('a quota error says the AI limit resets at a local time', (
       tester,
     ) async {
@@ -847,6 +890,44 @@ void main() {
       expect(find.text('Review this lease'), findsOneWidget);
       expect(find.text('2 files'), findsOneWidget);
       expect(find.text('lease.pdf'), findsNothing);
+    });
+
+    testWidgets('Try again re-opens a chat that failed to load', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        const Result.failure(ChatFailure(ChatErrorCode.network)),
+      );
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+
+      repository.fetchResults.add(Result.success(savedChat(fileCount: 1)));
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.pump();
+
+      expect(repository.fetchCalls, ['chat-1', 'chat-1']);
+      expect(cubit.state.isLoadingChat, isFalse);
+      expect(cubit.state.messages, hasLength(2));
+      expect(find.byType(ChatErrorCard), findsNothing);
+      expect(find.byType(ChatSkeletonBox), findsNothing);
+      expect(find.byType(ChatEmptyState), findsNothing);
+      await tester.drag(
+        find.descendant(
+          of: find.byType(ChatPage),
+          matching: find.byType(ListView),
+        ),
+        const Offset(0, 3000),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(UserMessageView), findsOneWidget);
+      expect(find.text('Review this lease'), findsOneWidget);
     });
 
     testWidgets('a single reopened file uses the singular', (tester) async {

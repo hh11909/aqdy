@@ -14,16 +14,37 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Owns one chat conversation: pending files, optimistic messages and the
 /// streaming analysis/follow-up answer.
 class ChatCubit extends Cubit<ChatState> {
-  ChatCubit(this._repository, this._pdfSaver, {DateTime Function()? now})
-    : _now = now ?? DateTime.now,
-      super(const ChatConversationState());
+  ChatCubit(
+    this._repository,
+    this._pdfSaver, {
+    DateTime Function()? now,
+    Future<void> Function()? releaseTemporaryFiles,
+  }) : _now = now ?? DateTime.now,
+       _releaseFiles = releaseTemporaryFiles,
+       super(const ChatConversationState());
 
   final ChatRepository _repository;
   final PdfFileSaver _pdfSaver;
   final DateTime Function() _now;
+  final Future<void> Function()? _releaseFiles;
   int _localCounter = 0;
 
+  String? _requestedChatId;
+  String? _failedUserMessageId;
+  String? _failedExportId;
+  String? _submittedText;
+  List<ChatAttachment> _submittedAttachments = const [];
+  String? _submittedUserMessageId;
+  bool _tempFilesPendingCleanup = false;
+
   String _nextLocalId() => 'local-${++_localCounter}';
+
+  @override
+  Future<void> close() async {
+    final closing = super.close();
+    await _releaseTempFiles();
+    await closing;
+  }
 
   /// Validates and queues files for the next message.
   void attach(List<ChatAttachment> files) {
@@ -53,6 +74,7 @@ class ChatCubit extends Cubit<ChatState> {
         composerIssue: null,
       ),
     );
+    _tempFilesPendingCleanup = true;
   }
 
   void removeAttachment(ChatAttachment attachment) {
@@ -64,6 +86,10 @@ class ChatCubit extends Cubit<ChatState> {
   /// when one is still running. Ignored while busy or already loading.
   Future<void> openChat(String chatId) async {
     if (state.isBusy || state.isLoadingChat) return;
+    _requestedChatId = chatId;
+    _failedUserMessageId = null;
+    _failedExportId = null;
+    _clearSubmitted();
     emit(state.copyWith(isLoadingChat: true, errorCode: null));
 
     final result = await _repository.fetchChat(chatId);
@@ -141,6 +167,12 @@ class ChatCubit extends Cubit<ChatState> {
       text: trimmed.isEmpty ? null : trimmed,
       attachments: attachments,
     );
+    _submittedText = trimmed.isEmpty ? null : trimmed;
+    _submittedAttachments = attachments;
+    _submittedUserMessageId = userMessage.id;
+    _failedUserMessageId = null;
+    _failedExportId = null;
+    if (attachments.isNotEmpty) _tempFilesPendingCleanup = true;
     emit(
       state.copyWith(
         messages: [...state.messages, userMessage],
@@ -166,6 +198,7 @@ class ChatCubit extends Cubit<ChatState> {
       case ResultFailure(:final failure):
         // The text and files return to the composer, so drop the optimistic
         // bubble; resending must not show the same message twice.
+        _clearSubmitted();
         emit(
           state.copyWith(
             messages: state.messages
@@ -179,6 +212,8 @@ class ChatCubit extends Cubit<ChatState> {
         );
         return;
     }
+
+    _requestedChatId = job.chatId;
 
     final assistantId = job.messageId;
     final ChatMessage assistant = switch (job.kind) {
@@ -262,7 +297,10 @@ class ChatCubit extends Cubit<ChatState> {
               _ => message,
             },
           );
+          _clearSubmitted();
+          _failedUserMessageId = null;
           emit(state.copyWith(isBusy: false));
+          await _releaseTempFiles();
           return;
         case ChatErrorEvent(:final code, :final retryAt):
           _failJob(assistantId, code, retryAt: retryAt);
@@ -273,10 +311,43 @@ class ChatCubit extends Cubit<ChatState> {
     if (!isClosed) _failJob(assistantId, ChatErrorCode.unknown);
   }
 
+  /// Retries the failed action: a kept send (text/files), a failed export, or
+  /// reopening the chat that failed to load.
+  Future<void> retry() async {
+    if (state.isBusy || state.isLoadingChat) return;
+
+    final exportId = _failedExportId;
+    if (exportId != null) {
+      _failedExportId = null;
+      await exportPdf(exportId);
+      return;
+    }
+
+    if (state.pendingAttachments.isNotEmpty || state.failedSendText != null) {
+      final failedUserMessageId = _failedUserMessageId;
+      if (failedUserMessageId != null) {
+        _failedUserMessageId = null;
+        emit(
+          state.copyWith(
+            messages: state.messages
+                .where((message) => message.id != failedUserMessageId)
+                .toList(growable: false),
+          ),
+        );
+      }
+      await send(text: state.failedSendText ?? '');
+      return;
+    }
+
+    final chatId = state.chatId ?? _requestedChatId;
+    if (chatId != null) await openChat(chatId);
+  }
+
   /// Downloads the stored analysis report and saves it through the platform
   /// save dialog. Returns true when saved; false on cancel or failure.
   Future<bool> exportPdf(String analysisId) async {
     if (state.isExportingPdf) return false;
+    _failedExportId = null;
     emit(state.copyWith(isExportingPdf: true, errorCode: null));
 
     final result = await _repository.exportPdf(analysisId);
@@ -293,6 +364,7 @@ class ChatCubit extends Cubit<ChatState> {
           return saved;
         } catch (_) {
           if (isClosed) return false;
+          _failedExportId = analysisId;
           emit(
             state.copyWith(
               isExportingPdf: false,
@@ -302,6 +374,7 @@ class ChatCubit extends Cubit<ChatState> {
           return false;
         }
       case ResultFailure(:final failure):
+        _failedExportId = analysisId;
         emit(
           state.copyWith(
             isExportingPdf: false,
@@ -346,6 +419,11 @@ class ChatCubit extends Cubit<ChatState> {
 
   void _failJob(String assistantId, ChatErrorCode code, {DateTime? retryAt}) {
     if (isClosed) return;
+    final attachments = _submittedAttachments;
+    final text = _submittedText;
+    _failedUserMessageId = _submittedUserMessageId;
+    _failedExportId = null;
+    _clearSubmitted();
     emit(
       state.copyWith(
         messages: state.messages
@@ -354,7 +432,27 @@ class ChatCubit extends Cubit<ChatState> {
         isBusy: false,
         errorCode: code,
         quotaResetAt: retryAt,
+        pendingAttachments: attachments.isNotEmpty
+            ? attachments
+            : state.pendingAttachments,
+        failedSendText: text ?? state.failedSendText,
       ),
     );
+  }
+
+  void _clearSubmitted() {
+    _submittedText = null;
+    _submittedAttachments = const [];
+    _submittedUserMessageId = null;
+  }
+
+  Future<void> _releaseTempFiles() async {
+    if (!_tempFilesPendingCleanup) return;
+    _tempFilesPendingCleanup = false;
+    try {
+      await _releaseFiles?.call();
+    } catch (_) {
+      // Best effort: clearing cached files must not fail the chat.
+    }
   }
 }
