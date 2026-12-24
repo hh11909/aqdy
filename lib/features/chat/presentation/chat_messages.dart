@@ -50,6 +50,7 @@ extension ChatMessagesText on ChatL10n {
     ChatErrorCode.internal => errorInternal,
     ChatErrorCode.aiFailed => errorAiFailed,
     ChatErrorCode.network => errorNetwork,
+    ChatErrorCode.serviceUnavailable => errorServiceUnavailable,
     ChatErrorCode.unknown => errorUnknown,
   };
 

@@ -1,3 +1,4 @@
+import 'package:aqdy/core/router/app_routes.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
@@ -15,6 +16,7 @@ import 'package:aqdy/features/chat/presentation/widgets/user_message_view.dart';
 import 'package:aqdy/shared/widgets/app_header.dart';
 import 'package:aqdy/shared/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Chat screen (F1-F4): empty state, streaming analysis card with Export PDF,
@@ -206,6 +208,8 @@ class _ChatPageState extends State<ChatPage> {
                             ChatErrorCard(
                               code: state.errorCode!,
                               quotaResetAt: state.quotaResetAt,
+                              onUpgrade: () =>
+                                  context.go(AppRoutes.subscription),
                             ),
                           ],
                         ],

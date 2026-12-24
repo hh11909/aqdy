@@ -203,7 +203,7 @@
   },
   "errorQuotaExhaustedAt": "Aqdy's free AI limit for today (Gemini free tier) is used up. It resets at {time}. Try again then",
   "@errorQuotaExhaustedAt": {
-    "description": "Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.",
+    "description": "Error card text for code quota_exhausted; time is the local reset date and time, e.g. Dec 17, 10:00 AM.",
     "placeholders": {
       "time": {
         "type": "String"
@@ -222,9 +222,21 @@
   "@errorNetwork": {
     "description": "Error card text when the device is offline."
   },
+  "errorServiceUnavailable": "The server is starting up. Try again in a moment",
+  "@errorServiceUnavailable": {
+    "description": "Error card text for codes 502/503 when the backend is waking up."
+  },
   "errorUnknown": "Something went wrong. Try again",
   "@errorUnknown": {
     "description": "Generic error card text."
+  },
+  "actionTryAgain": "Try again",
+  "@actionTryAgain": {
+    "description": "Error card button that retries the failed request or job."
+  },
+  "actionUpgrade": "Upgrade",
+  "@actionUpgrade": {
+    "description": "Error card button for plan_limit_reached that opens the subscription screen."
   },
   "attachmentUnsupported": "Only JPG, PNG, HEIC and PDF files are accepted.",
   "@attachmentUnsupported": {

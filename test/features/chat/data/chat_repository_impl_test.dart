@@ -172,6 +172,14 @@ void main() {
         ),
         (ServerException('bad', statusCode: 429), ChatErrorCode.rateLimited),
         (ServerException('bad', statusCode: 500), ChatErrorCode.internal),
+        (
+          ServerException('waking', statusCode: 502),
+          ChatErrorCode.serviceUnavailable,
+        ),
+        (
+          ServerException('waking', statusCode: 503),
+          ChatErrorCode.serviceUnavailable,
+        ),
         (NetworkException('offline'), ChatErrorCode.network),
         (StateError('unexpected'), ChatErrorCode.unknown),
       ];

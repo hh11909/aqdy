@@ -168,7 +168,7 @@ class ChatL10nAr extends ChatL10n {
 
   @override
   String errorQuotaExhaustedAt(String time) {
-    return 'انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد الساعة $time. حاول مرة أخرى حينها';
+    return 'انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد في $time. حاول مرة أخرى حينها';
   }
 
   @override
@@ -181,7 +181,16 @@ class ChatL10nAr extends ChatL10n {
   String get errorNetwork => 'لا يوجد اتصال. تحقق من الإنترنت وحاول مرة أخرى';
 
   @override
+  String get errorServiceUnavailable => 'الخادم قيد التشغيل. حاول مرة أخرى بعد لحظات';
+
+  @override
   String get errorUnknown => 'حدث خطأ ما. حاول مرة أخرى';
+
+  @override
+  String get actionTryAgain => 'حاول مرة أخرى';
+
+  @override
+  String get actionUpgrade => 'ترقية';
 
   @override
   String get attachmentUnsupported => 'يُسمح فقط بملفات JPG وPNG وHEIC وPDF.';

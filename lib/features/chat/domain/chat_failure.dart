@@ -15,6 +15,9 @@ enum ChatErrorCode {
   internal,
   aiFailed,
   network,
+
+  /// The backend is waking up (502/503).
+  serviceUnavailable,
   unknown,
 }
 
@@ -30,6 +33,7 @@ ChatErrorCode chatErrorCodeFromName(String? code) => switch (code) {
   'quota_exhausted' => ChatErrorCode.quotaExhausted,
   'internal' => ChatErrorCode.internal,
   'ai_failed' => ChatErrorCode.aiFailed,
+  'service_unavailable' => ChatErrorCode.serviceUnavailable,
   _ => ChatErrorCode.unknown,
 };
 
@@ -44,6 +48,8 @@ ChatErrorCode chatErrorCodeFromStatus(int? statusCode) => switch (statusCode) {
   415 => ChatErrorCode.invalidFileType,
   429 => ChatErrorCode.rateLimited,
   500 => ChatErrorCode.internal,
+  502 => ChatErrorCode.serviceUnavailable,
+  503 => ChatErrorCode.serviceUnavailable,
   _ => ChatErrorCode.unknown,
 };
 

@@ -650,12 +650,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final time = DateFormat.jm('en').format(reset.toLocal());
+      final time = DateFormat.MMMd('en').add_jm().format(reset.toLocal());
       expect(
         find.text(
           "Aqdy's free AI limit for today (Gemini free tier) is used up. "
           'It resets at $time. Try again then',
         ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(DateFormat.MMMd('en').format(reset.toLocal())),
         findsOneWidget,
       );
     });
@@ -780,6 +784,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('PDF saved'), findsNothing);
+      expect(find.text('Upgrade'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
     });
 
     testWidgets('cancelling the save dialog is silent', (tester) async {

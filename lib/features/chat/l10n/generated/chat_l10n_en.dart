@@ -179,7 +179,16 @@ class ChatL10nEn extends ChatL10n {
   String get errorNetwork => 'No connection. Check your internet and try again';
 
   @override
+  String get errorServiceUnavailable => 'The server is starting up. Try again in a moment';
+
+  @override
   String get errorUnknown => 'Something went wrong. Try again';
+
+  @override
+  String get actionTryAgain => 'Try again';
+
+  @override
+  String get actionUpgrade => 'Upgrade';
 
   @override
   String get attachmentUnsupported => 'Only JPG, PNG, HEIC and PDF files are accepted.';

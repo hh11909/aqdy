@@ -49,7 +49,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 2. Never default unknown risk/severity to reassuring values (findings 2); tests for missing + unknown on both fields.
 - [x] 3. Shared `AppRiskColors` for chat risk/severity styles (finding 14).
 - [x] 4. Per-analysis failure tolerance + parallel fetch in `fetchChat` (finding 9).
-- [ ] 5. Error mapping and `ChatErrorCard`: 502/503 service waking up, quota reset with date/day, plan-limit Upgrade button, Try again button (findings 4, 13).
+- [x] 5. Error mapping and `ChatErrorCard`: 502/503 service waking up, quota reset with date/day, plan-limit Upgrade button, Try again button (findings 4, 13).
 - [ ] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
 - [ ] 7. Temp-file cleanup after upload and camera compression params + picker error surface (findings 6, 11, 16).
 - [ ] 8. Route replace to `/chat/:id` when chat id arrives without rebuilding (finding 3).
@@ -80,3 +80,4 @@ _None yet._
 - 2026-12-24: step 2 unknown/missing risk & severity -> caution/medium; `fix(chat): no reassuring defaults for risk and severity`.
 - 2026-12-24: step 3 chat risk/severity colors from shared AppRiskColors; `fix(chat): use shared AppRiskColors`.
 - 2026-12-24: step 4 parallel analysis fetch + inline failure per analysis; `fix(chat): load analyses in parallel and tolerate one failure`.
+- 2026-12-24: step 5 502/503 waking-up error, quota reset with date, card Upgrade/Try again actions; `fix(chat): map waking-up errors and add error card actions`.
