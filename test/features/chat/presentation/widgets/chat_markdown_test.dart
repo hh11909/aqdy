@@ -65,4 +65,34 @@ void main() {
     expect(find.textContaining('Deposit'), findsOneWidget);
     expect(_plainText(tester), isNot(contains('| Term |')));
   });
+
+  testWidgets('never loads Markdown images, shows alt text only', (
+    tester,
+  ) async {
+    await _pumpMarkdown(
+      tester,
+      'Look:\n\n![Tracker pixel](https://example.com/pixel.png)\n\n'
+      '![](https://example.com/other.png)',
+    );
+
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(RawImage), findsNothing);
+    expect(find.textContaining('Tracker pixel'), findsOneWidget);
+    expect(_plainText(tester), isNot(contains('example.com')));
+  });
+
+  testWidgets('links are plain text, not tappable', (tester) async {
+    await _pumpMarkdown(
+      tester,
+      'Read [the guide](https://example.com/guide) first.',
+    );
+
+    final body = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+    expect(body.onTapLink, isNull);
+    final theme = Theme.of(tester.element(find.byType(MarkdownBody)));
+    expect(body.styleSheet!.a?.color, theme.colorScheme.onSurface);
+    expect(body.styleSheet!.a?.decoration, isNot(TextDecoration.underline));
+    expect(find.textContaining('the guide'), findsOneWidget);
+    expect(_plainText(tester), isNot(contains('example.com')));
+  });
 }

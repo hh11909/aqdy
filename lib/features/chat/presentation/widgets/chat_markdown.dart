@@ -25,10 +25,7 @@ class ChatMarkdown extends StatelessWidget {
       fontWeight: FontWeight.w700,
     );
     final styleSheet = MarkdownStyleSheet(
-      a: bodyStyle?.copyWith(
-        color: colors.primary,
-        decoration: TextDecoration.underline,
-      ),
+      a: bodyStyle,
       p: bodyStyle,
       pPadding: EdgeInsets.zero,
       code: bodyStyle?.copyWith(
@@ -98,6 +95,20 @@ class ChatMarkdown extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     );
 
-    return MarkdownBody(data: markdown, styleSheet: styleSheet);
+    return MarkdownBody(
+      data: markdown,
+      styleSheet: styleSheet,
+      imageBuilder: (uri, title, alt) {
+        final label = alt?.trim() ?? '';
+        if (label.isEmpty) return const SizedBox.shrink();
+        return Text(
+          label,
+          style: bodyStyle?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontStyle: FontStyle.italic,
+          ),
+        );
+      },
+    );
   }
 }
