@@ -309,6 +309,46 @@ void main() {
       expect(events[2], const ChatDoneEvent());
     });
 
+    test('never defaults missing or unknown risk and severity to safe', () async {
+      source.events = Stream.fromIterable(const [
+        SseEvent(name: 'risk', data: {'risk_level': 'moderate'}),
+        SseEvent(
+          name: 'clause',
+          data: {'title': 'Unknown', 'severity': 'critical'},
+        ),
+        SseEvent(name: 'clause', data: {'title': 'Missing'}),
+        SseEvent(name: 'risk', data: <String, dynamic>{}),
+        SseEvent(
+          name: 'clause',
+          data: <String, dynamic>{'title': 'Empty', 'severity': ''},
+        ),
+        SseEvent(name: 'done', data: {}),
+      ]);
+
+      final events = await repository.jobEvents('job-1').toList();
+
+      expect(
+        (events[0] as ChatRiskEvent).risk.riskLevel,
+        RiskLevel.caution,
+      );
+      expect(
+        (events[1] as ChatClauseEvent).clause.severity,
+        ClauseSeverity.medium,
+      );
+      expect(
+        (events[2] as ChatClauseEvent).clause.severity,
+        ClauseSeverity.medium,
+      );
+      expect(
+        (events[3] as ChatRiskEvent).risk.riskLevel,
+        RiskLevel.caution,
+      );
+      expect(
+        (events[4] as ChatClauseEvent).clause.severity,
+        ClauseSeverity.medium,
+      );
+    });
+
     test('parses follow-up answers and error events', () async {
       source.events = Stream.fromIterable(const [
         SseEvent(name: 'answer', data: {'md': 'Hello '}),

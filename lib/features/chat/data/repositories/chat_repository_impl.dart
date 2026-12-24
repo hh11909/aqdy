@@ -242,9 +242,10 @@ class ChatRepositoryImpl implements ChatRepository {
     return AnalysisRisk(
       contractTitle: _string(data['contract_title']),
       riskLevel: switch (_string(data['risk_level'])) {
+        'safe' => RiskLevel.safe,
         'caution' => RiskLevel.caution,
         'danger' => RiskLevel.danger,
-        _ => RiskLevel.safe,
+        _ => RiskLevel.caution,
       },
       summary: _string(data['summary']),
       parties: List.unmodifiable(parties),
@@ -270,9 +271,10 @@ class ChatRepositoryImpl implements ChatRepository {
       issue: _string(data['issue']),
       suggestion: _string(data['suggestion']),
       severity: switch (_string(data['severity'])) {
+        'low' => ClauseSeverity.low,
         'medium' => ClauseSeverity.medium,
         'high' => ClauseSeverity.high,
-        _ => ClauseSeverity.low,
+        _ => ClauseSeverity.medium,
       },
       category: switch (_string(data['category'])) {
         'payment' => ClauseCategory.payment,
