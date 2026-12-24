@@ -906,6 +906,52 @@ void main() {
       },
     );
 
+    testWidgets('a stored analysis that failed to load shows an inline error', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        Result.success(
+          ChatConversation(
+            chatId: 'chat-1',
+            title: 'Residential Lease',
+            messages: [
+              UserMessage(
+                id: 'msg-1',
+                createdAt: savedAt,
+                text: 'Review this lease',
+                fileCount: 1,
+              ),
+              AnalysisMessage(
+                id: 'msg-2',
+                createdAt: savedAt,
+                analysisId: 'analysis-1',
+                loadFailed: true,
+              ),
+              FollowUpMessage(
+                id: 'msg-3',
+                createdAt: savedAt,
+                markdown: 'Keep the deposit.',
+                isComplete: true,
+              ),
+            ],
+          ),
+        ),
+      );
+      final cubit = await pumpChat(tester, repository);
+
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatErrorCard), findsOneWidget);
+      expect(
+        find.text('Aqdy could not finish this review. Try again'),
+        findsOneWidget,
+      );
+      expect(find.text('Keep the deposit.'), findsOneWidget);
+      expect(cubit.state.errorCode, isNull);
+    });
+
     testWidgets('shows the error card when opening fails with no messages', (
       tester,
     ) async {

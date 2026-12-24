@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aqdy/core/error/exceptions.dart';
@@ -30,6 +31,7 @@ class _StubSource implements ChatDataSource {
   Object? chatError;
   final analysisResponses = <String, Map<String, dynamic>>{};
   final analysisErrors = <String, Object>{};
+  final analysisGates = <String, Completer<void>>{};
   String? lastChatId;
   final analysisCalls = <String>[];
 
@@ -43,6 +45,8 @@ class _StubSource implements ChatDataSource {
   @override
   Future<Map<String, dynamic>> fetchAnalysis(String analysisId) async {
     analysisCalls.add(analysisId);
+    final gate = analysisGates[analysisId];
+    if (gate != null) await gate.future;
     final error = analysisErrors[analysisId];
     if (error != null) throw error;
     return analysisResponses[analysisId]!;
@@ -309,45 +313,42 @@ void main() {
       expect(events[2], const ChatDoneEvent());
     });
 
-    test('never defaults missing or unknown risk and severity to safe', () async {
-      source.events = Stream.fromIterable(const [
-        SseEvent(name: 'risk', data: {'risk_level': 'moderate'}),
-        SseEvent(
-          name: 'clause',
-          data: {'title': 'Unknown', 'severity': 'critical'},
-        ),
-        SseEvent(name: 'clause', data: {'title': 'Missing'}),
-        SseEvent(name: 'risk', data: <String, dynamic>{}),
-        SseEvent(
-          name: 'clause',
-          data: <String, dynamic>{'title': 'Empty', 'severity': ''},
-        ),
-        SseEvent(name: 'done', data: {}),
-      ]);
+    test(
+      'never defaults missing or unknown risk and severity to safe',
+      () async {
+        source.events = Stream.fromIterable(const [
+          SseEvent(name: 'risk', data: {'risk_level': 'moderate'}),
+          SseEvent(
+            name: 'clause',
+            data: {'title': 'Unknown', 'severity': 'critical'},
+          ),
+          SseEvent(name: 'clause', data: {'title': 'Missing'}),
+          SseEvent(name: 'risk', data: <String, dynamic>{}),
+          SseEvent(
+            name: 'clause',
+            data: <String, dynamic>{'title': 'Empty', 'severity': ''},
+          ),
+          SseEvent(name: 'done', data: {}),
+        ]);
 
-      final events = await repository.jobEvents('job-1').toList();
+        final events = await repository.jobEvents('job-1').toList();
 
-      expect(
-        (events[0] as ChatRiskEvent).risk.riskLevel,
-        RiskLevel.caution,
-      );
-      expect(
-        (events[1] as ChatClauseEvent).clause.severity,
-        ClauseSeverity.medium,
-      );
-      expect(
-        (events[2] as ChatClauseEvent).clause.severity,
-        ClauseSeverity.medium,
-      );
-      expect(
-        (events[3] as ChatRiskEvent).risk.riskLevel,
-        RiskLevel.caution,
-      );
-      expect(
-        (events[4] as ChatClauseEvent).clause.severity,
-        ClauseSeverity.medium,
-      );
-    });
+        expect((events[0] as ChatRiskEvent).risk.riskLevel, RiskLevel.caution);
+        expect(
+          (events[1] as ChatClauseEvent).clause.severity,
+          ClauseSeverity.medium,
+        );
+        expect(
+          (events[2] as ChatClauseEvent).clause.severity,
+          ClauseSeverity.medium,
+        );
+        expect((events[3] as ChatRiskEvent).risk.riskLevel, RiskLevel.caution);
+        expect(
+          (events[4] as ChatClauseEvent).clause.severity,
+          ClauseSeverity.medium,
+        );
+      },
+    );
 
     test('parses follow-up answers and error events', () async {
       source.events = Stream.fromIterable(const [
@@ -692,17 +693,62 @@ void main() {
       }
     });
 
-    test('a failed analysis fetch fails the whole open', () async {
+    test('a failed analysis fetch marks only that message as failed', () async {
       source.chatResponse = savedChat();
       source.analysisErrors['analysis-1'] = const NetworkException('offline');
 
-      final result = await repository.fetchChat('chat-1');
+      final conversation = _success(await repository.fetchChat('chat-1'));
+
+      expect(conversation.analysisFailed, isFalse);
+      expect(conversation.messages, hasLength(4));
+      final failed = conversation.messages[1] as AnalysisMessage;
+      expect(failed.id, 'msg-2');
+      expect(failed.analysisId, 'analysis-1');
+      expect(failed.loadFailed, isTrue);
+      expect(failed.isComplete, isFalse);
+      expect(conversation.messages[3], isA<FollowUpMessage>());
+    });
+
+    test('loads all stored analyses at the same time', () async {
+      final chat = savedChat();
+      final messages = chat['messages'] as List;
+      messages.addAll([
+        {
+          'message_id': 'msg-5',
+          'role': 'user',
+          'text': 'And this one?',
+          'file_count': 1,
+          'created_at': '2026-12-17T10:04:00Z',
+        },
+        {
+          'message_id': 'msg-6',
+          'role': 'assistant',
+          'kind': 'analysis',
+          'analysis_id': 'analysis-2',
+          'created_at': '2026-12-17T10:05:00Z',
+        },
+      ]);
+      source.chatResponse = chat;
+      source.analysisResponses['analysis-1'] = storedAnalysis();
+      source.analysisResponses['analysis-2'] = storedAnalysis();
+      final gate1 = Completer<void>();
+      final gate2 = Completer<void>();
+      source.analysisGates['analysis-1'] = gate1;
+      source.analysisGates['analysis-2'] = gate2;
+
+      final pending = repository.fetchChat('chat-1');
+      await Future<void>.delayed(Duration.zero);
 
       expect(
-        result,
-        const Result<ChatConversation>.failure(
-          ChatFailure(ChatErrorCode.network),
-        ),
+        source.analysisCalls,
+        unorderedEquals(['analysis-1', 'analysis-2']),
+      );
+      gate1.complete();
+      gate2.complete();
+      final conversation = _success(await pending);
+      expect(
+        conversation.messages.whereType<AnalysisMessage>().map((m) => m.id),
+        ['msg-2', 'msg-6'],
       );
     });
 

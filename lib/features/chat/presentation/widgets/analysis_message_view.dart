@@ -1,8 +1,10 @@
 import 'package:aqdy/core/l10n/generated/shared_l10n_extension.dart';
+import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/chat_messages.dart';
+import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_meta.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
@@ -42,26 +44,30 @@ class AnalysisMessageView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colors.outlineVariant),
+        if (message.loadFailed)
+          const ChatErrorCard(code: ChatErrorCode.aiFailed)
+        else ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: risk == null
+                ? const _AnalysisSkeleton()
+                : _AnalysisBody(message: message, risk: risk),
           ),
-          child: risk == null
-              ? const _AnalysisSkeleton()
-              : _AnalysisBody(message: message, risk: risk),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.disclaimer,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-            height: 1.35,
+          const SizedBox(height: 8),
+          Text(
+            l10n.disclaimer,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.35,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

@@ -55,13 +55,14 @@ class ChatRepositoryImpl implements ChatRepository {
     if (rawMessages is! List) {
       throw const FormatException('Missing messages.');
     }
-    final messages = <ChatMessage>[];
+    final pending = <Future<ChatMessage>>[];
     for (final entry in rawMessages) {
       if (entry is! Map) {
         throw const FormatException('Invalid message.');
       }
-      messages.add(await _toMessage(entry.cast<String, dynamic>()));
+      pending.add(_toMessage(entry.cast<String, dynamic>()));
     }
+    final messages = await Future.wait(pending);
     final pendingJobId = _optionalString(json['pending_job_id']);
     // A stored analysis message without an analysis id is either a failed job
     // or belongs to a job that is still running (the cubit adds its own
@@ -119,7 +120,15 @@ class ChatRepositoryImpl implements ChatRepository {
         // The analysis is still being produced; nothing stored yet.
         return AnalysisMessage(id: id, createdAt: createdAt);
       }
-      final analysis = await _source.fetchAnalysis(analysisId);
+      final analysis = await _fetchAnalysisOrNull(analysisId);
+      if (analysis == null) {
+        return AnalysisMessage(
+          id: id,
+          createdAt: createdAt,
+          analysisId: analysisId,
+          loadFailed: true,
+        );
+      }
       return AnalysisMessage(
         id: id,
         createdAt: createdAt,
@@ -137,6 +146,14 @@ class ChatRepositoryImpl implements ChatRepository {
       );
     }
     throw const FormatException('Unknown assistant message kind.');
+  }
+
+  Future<Map<String, dynamic>?> _fetchAnalysisOrNull(String analysisId) async {
+    try {
+      return await _source.fetchAnalysis(analysisId);
+    } catch (_) {
+      return null;
+    }
   }
 
   static AnalysisDraft _toDraft(Map<String, dynamic> analysis) {
