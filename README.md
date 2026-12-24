@@ -23,23 +23,17 @@ The app is fully bilingual (**English LTR** and **Arabic RTL**) and supports **l
 
 ## Features
 
-* **Contract analysis** — upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
+* **Contract analysis**: upload JPG, PNG, HEIC, or PDF files; get a structured analysis with risk level,
   flagged clauses (with short quotes), key dates, summary, and a plain-language explanation.
-* **Streaming results** — analysis parts appear progressively as they are generated over Server-Sent Events.
-* **Follow-up questions** — ask further questions about the stored analysis in the same chat.
-* **Read-only PDF export** — download a flattened PDF with no form fields or editable blocks.
-* **History** — search and filter past contracts by risk level, date, or contract type, and delete chats.
-* **Notifications** — get notified when an analysis finishes while the app is in the background.
-* **Reminders** — create, edit, and delete reminders; the phone schedules local notifications and offers
+* **Streaming results**: analysis parts appear progressively as they are generated over Server-Sent Events.
+* **Follow-up questions**: ask further questions about the stored analysis in the same chat.
+* **Read-only PDF export**: download a flattened PDF with no form fields or editable blocks.
+* **History**: search and filter past contracts by risk level, date, or contract type, and delete chats.
+* **Notifications**: get notified when an analysis finishes while the app is in the background.
+* **Reminders**: create, edit, and delete reminders; the phone schedules local notifications and offers
   key dates from the analysis as suggestions.
-* **Authentication** — email/password and Google sign-in through Firebase Authentication.
-* **Plans** — Standard and Pro tiers; payment is UI-only in v1 (no real billing).
-
-| Chat (light)                                                                                | Chat (dark)                                                                              | Chat (Arabic, RTL)                                                                          |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| <img src="docs/ui/chat-light-with-drawer.png" alt="Chat screen, light theme" width="220" /> | <img src="docs/ui/chat-dark.png" alt="Chat screen, dark theme" width="220" />            | <img src="docs/ui/chat-ar-light-with-drawer.png" alt="Chat screen in Arabic" width="220" /> |
-| **Login**                                                                                   | **Reminders**                                                                            | **Notifications**                                                                           |
-| <img src="docs/ui/login-light.png" alt="Login screen" width="220" />                        | <img src="docs/ui/reminders-light-with-drawer.png" alt="Reminders screen" width="220" /> | <img src="docs/ui/notifications-light.png" alt="Notifications screen" width="220" />        |
+* **Authentication**: email/password and Google sign-in through Firebase Authentication.
+* **Plans**: Standard and Pro tiers; payment is UI-only in v1 (no real billing).
 
 ## Tech stack
 
