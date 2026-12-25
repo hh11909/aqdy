@@ -6,12 +6,34 @@ import 'package:material_ui/material_ui.dart';
 
 /// Inline error card shown after the messages when a send or job fails.
 class ChatErrorCard extends StatelessWidget {
-  const ChatErrorCard({super.key, required this.code, this.quotaResetAt});
+  const ChatErrorCard({
+    super.key,
+    required this.code,
+    this.quotaResetAt,
+    this.onRetry,
+    this.onUpgrade,
+  });
 
   final ChatErrorCode code;
 
-  /// Shown as a local time for [ChatErrorCode.quotaExhausted].
+  /// Shown as a local date and time for [ChatErrorCode.quotaExhausted].
   final DateTime? quotaResetAt;
+
+  /// Called when the user taps Try again; hidden when null.
+  final VoidCallback? onRetry;
+
+  /// Called when the user taps Upgrade for [ChatErrorCode.planLimitReached];
+  /// hidden when null.
+  final VoidCallback? onUpgrade;
+
+  bool get _canRetry => switch (code) {
+    ChatErrorCode.planLimitReached ||
+    ChatErrorCode.notFound ||
+    ChatErrorCode.unauthorized ||
+    ChatErrorCode.quotaExhausted ||
+    ChatErrorCode.rateLimited => false,
+    _ => true,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +43,12 @@ class ChatErrorCard extends StatelessWidget {
     final resetAt = quotaResetAt;
     final text = code == ChatErrorCode.quotaExhausted && resetAt != null
         ? l10n.errorQuotaExhaustedAt(
-            DateFormat.jm(l10n.localeName).format(resetAt.toLocal()),
+            DateFormat.MMMd(l10n.localeName).add_jm().format(resetAt.toLocal()),
           )
         : l10n.errorText(code);
+    final showUpgrade =
+        code == ChatErrorCode.planLimitReached && onUpgrade != null;
+    final showRetry = !showUpgrade && _canRetry && onRetry != null;
 
     return Container(
       width: double.infinity,
@@ -57,6 +82,37 @@ class ChatErrorCard extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
+                if (showUpgrade || showRetry) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (showUpgrade)
+                        TextButton(
+                          onPressed: onUpgrade,
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.error,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(l10n.actionUpgrade),
+                        ),
+                      if (showRetry)
+                        TextButton(
+                          onPressed: onRetry,
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.error,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(l10n.actionTryAgain),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

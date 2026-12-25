@@ -1,6 +1,7 @@
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   final lease = PickedDeviceFile(
@@ -107,6 +108,42 @@ void main() {
     final files = await picker.pickAttachments(source: AttachmentSource.drive);
 
     expect(files.single.name, 'Lease.PDF');
+  });
+
+  test('camera capture caps the width and compresses the photo', () async {
+    ImageSource? seenSource;
+    double? seenMaxWidth;
+    int? seenQuality;
+    final picked = await captureDevicePhoto(
+      pickImage:
+          ({
+            required ImageSource source,
+            double? maxWidth,
+            int? imageQuality,
+          }) async {
+            seenSource = source;
+            seenMaxWidth = maxWidth;
+            seenQuality = imageQuality;
+            return XFile('page.jpg');
+          },
+    );
+
+    expect(seenSource, ImageSource.camera);
+    expect(seenMaxWidth, 2000);
+    expect(seenQuality, 85);
+    expect(picked, isNotNull);
+    expect(picked!.name, 'page.jpg');
+  });
+
+  test('clearTemporaryFiles clears the picker cache', () async {
+    var cleared = 0;
+    final picker = FilePickerAttachmentPicker(
+      clearCache: () async => cleared++,
+    );
+
+    await picker.clearTemporaryFiles();
+
+    expect(cleared, 1);
   });
 }
 

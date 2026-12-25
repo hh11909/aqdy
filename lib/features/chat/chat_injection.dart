@@ -36,5 +36,11 @@ void registerChatDependencies(GetIt getIt) {
       () => const FilePickerAttachmentPicker(),
     )
     ..registerLazySingleton<PdfFileSaver>(() => const FilePickerPdfSaver())
-    ..registerFactory(() => ChatCubit(getIt(), getIt()));
+    ..registerFactory(
+      () => ChatCubit(
+        getIt(),
+        getIt(),
+        releaseTemporaryFiles: getIt<AttachmentPicker>().clearTemporaryFiles,
+      ),
+    );
 }

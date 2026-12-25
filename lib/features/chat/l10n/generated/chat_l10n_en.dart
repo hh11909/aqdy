@@ -179,7 +179,16 @@ class ChatL10nEn extends ChatL10n {
   String get errorNetwork => 'No connection. Check your internet and try again';
 
   @override
+  String get errorServiceUnavailable => 'The server is starting up. Try again in a moment';
+
+  @override
   String get errorUnknown => 'Something went wrong. Try again';
+
+  @override
+  String get actionTryAgain => 'Try again';
+
+  @override
+  String get actionUpgrade => 'Upgrade';
 
   @override
   String get attachmentUnsupported => 'Only JPG, PNG, HEIC and PDF files are accepted.';
@@ -244,4 +253,24 @@ class ChatL10nEn extends ChatL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get attachmentPickerFailed => 'Couldn\'t open the camera or file picker. Check permissions and try again';
+
+  @override
+  String get cameraPhotoAttached => 'Photo attached';
+
+  @override
+  String get takeAnotherPage => 'Take another page';
+
+  @override
+  String get analysisWaitHint => 'This can take a few minutes';
+
+  @override
+  String messageCharacterCount(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get messageTooLong => 'Messages can be up to 4,000 characters.';
 }

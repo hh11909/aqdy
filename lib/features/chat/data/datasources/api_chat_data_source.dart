@@ -10,6 +10,7 @@ import 'package:aqdy/features/chat/data/datasources/attachment_file_reader.dart'
 import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
 import 'package:aqdy/features/chat/domain/attachment_rules.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/message_rules.dart';
 import 'package:dio/dio.dart';
 
 /// [ChatDataSource] on the real contract endpoints (`docs/api-contract.md`).
@@ -25,8 +26,6 @@ class ApiChatDataSource implements ChatDataSource {
     required this.languageCode,
     Future<Uint8List> Function(ChatAttachment attachment)? readAttachment,
   }) : _readAttachment = readAttachment ?? _readPickedAttachment;
-
-  static const _maxTextLength = 4000;
 
   /// Uploads can be up to 20 MB; the 30 s default Dio send timeout is too short
   /// on slower connections.
@@ -58,7 +57,8 @@ class ApiChatDataSource implements ChatDataSource {
         statusCode: 400,
       );
     }
-    if (normalizedText != null && normalizedText.length > _maxTextLength) {
+    if (normalizedText != null &&
+        normalizedText.length > maxMessageTextLength) {
       throw const ServerException('The message is too long.', statusCode: 400);
     }
     if (attachments.any((file) => !isAllowedAttachment(file))) {

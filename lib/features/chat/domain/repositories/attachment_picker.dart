@@ -18,4 +18,7 @@ abstract interface class AttachmentPicker {
   Future<List<ChatAttachment>> pickAttachments({
     AttachmentSource source = AttachmentSource.device,
   });
+
+  /// Removes temporary copies the picker cached on the device.
+  Future<void> clearTemporaryFiles();
 }

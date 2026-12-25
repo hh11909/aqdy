@@ -386,7 +386,7 @@ abstract class ChatL10n {
   /// **'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets in a few hours. Try again then'**
   String get errorQuotaExhausted;
 
-  /// Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.
+  /// Error card text for code quota_exhausted; time is the local reset date and time, e.g. Dec 17, 10:00 AM.
   ///
   /// In en, this message translates to:
   /// **'Aqdy\'s free AI limit for today (Gemini free tier) is used up. It resets at {time}. Try again then'**
@@ -410,11 +410,29 @@ abstract class ChatL10n {
   /// **'No connection. Check your internet and try again'**
   String get errorNetwork;
 
+  /// Error card text for codes 502/503 when the backend is waking up.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is starting up. Try again in a moment'**
+  String get errorServiceUnavailable;
+
   /// Generic error card text.
   ///
   /// In en, this message translates to:
   /// **'Something went wrong. Try again'**
   String get errorUnknown;
+
+  /// Error card button that retries the failed request or job.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionTryAgain;
+
+  /// Error card button for plan_limit_reached that opens the subscription screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get actionUpgrade;
 
   /// Validation message when a picked attachment is not an allowed type.
   ///
@@ -511,6 +529,42 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 file} other{{count} files}}'**
   String filesCount(int count);
+
+  /// Snackbar shown when opening the camera or file picker fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the camera or file picker. Check permissions and try again'**
+  String get attachmentPickerFailed;
+
+  /// Snackbar shown after a camera photo is attached, with an action to take another page.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo attached'**
+  String get cameraPhotoAttached;
+
+  /// Snackbar action that reopens the camera to attach one more page.
+  ///
+  /// In en, this message translates to:
+  /// **'Take another page'**
+  String get takeAnotherPage;
+
+  /// Hint shown in the analysis skeleton while the AI is still working.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a few minutes'**
+  String get analysisWaitHint;
+
+  /// Character counter shown above the composer while typing; count is what the user typed and max is the 4,000-character message limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {max}'**
+  String messageCharacterCount(int count, int max);
+
+  /// Validation message when the typed message exceeds the 4,000-character limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages can be up to 4,000 characters.'**
+  String get messageTooLong;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

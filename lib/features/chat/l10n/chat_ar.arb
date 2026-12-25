@@ -201,9 +201,9 @@
   "@errorQuotaExhausted": {
     "description": "Error card text for code quota_exhausted when the reset time is unknown."
   },
-  "errorQuotaExhaustedAt": "انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد الساعة {time}. حاول مرة أخرى حينها",
+  "errorQuotaExhaustedAt": "انتهى حد الذكاء الاصطناعي المجاني لعقدي لهذا اليوم (باقة Gemini المجانية). يتجدد في {time}. حاول مرة أخرى حينها",
   "@errorQuotaExhaustedAt": {
-    "description": "Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.",
+    "description": "Error card text for code quota_exhausted; time is the local reset date and time, e.g. Dec 17, 10:00 AM.",
     "placeholders": {
       "time": {
         "type": "String"
@@ -222,9 +222,21 @@
   "@errorNetwork": {
     "description": "Error card text when the device is offline."
   },
+  "errorServiceUnavailable": "الخادم قيد التشغيل. حاول مرة أخرى بعد لحظات",
+  "@errorServiceUnavailable": {
+    "description": "Error card text for codes 502/503 when the backend is waking up."
+  },
   "errorUnknown": "حدث خطأ ما. حاول مرة أخرى",
   "@errorUnknown": {
     "description": "Generic error card text."
+  },
+  "actionTryAgain": "حاول مرة أخرى",
+  "@actionTryAgain": {
+    "description": "Error card button that retries the failed request or job."
+  },
+  "actionUpgrade": "ترقية",
+  "@actionUpgrade": {
+    "description": "Error card button for plan_limit_reached that opens the subscription screen."
   },
   "attachmentUnsupported": "يُسمح فقط بملفات JPG وPNG وHEIC وPDF.",
   "@attachmentUnsupported": {
@@ -314,5 +326,37 @@
         "type": "int"
       }
     }
+  },
+  "attachmentPickerFailed": "تعذّر فتح الكاميرا أو منتقي الملفات. تحقّق من الأذونات وحاول مرة أخرى",
+  "@attachmentPickerFailed": {
+    "description": "Snackbar shown when opening the camera or file picker fails."
+  },
+  "cameraPhotoAttached": "تم إرفاق الصورة",
+  "@cameraPhotoAttached": {
+    "description": "Snackbar shown after a camera photo is attached, with an action to take another page."
+  },
+  "takeAnotherPage": "التقط صفحة أخرى",
+  "@takeAnotherPage": {
+    "description": "Snackbar action that reopens the camera to attach one more page."
+  },
+  "analysisWaitHint": "قد يستغرق هذا بضع دقائق",
+  "@analysisWaitHint": {
+    "description": "Hint shown in the analysis skeleton while the AI is still working."
+  },
+  "messageCharacterCount": "{count} / {max}",
+  "@messageCharacterCount": {
+    "description": "Character counter shown above the composer while typing; count is what the user typed and max is the 4,000-character message limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messageTooLong": "يمكن أن يصل نص الرسالة إلى 4000 حرف.",
+  "@messageTooLong": {
+    "description": "Validation message when the typed message exceeds the 4,000-character limit."
   }
 }

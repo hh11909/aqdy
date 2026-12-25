@@ -50,6 +50,7 @@ extension ChatMessagesText on ChatL10n {
     ChatErrorCode.internal => errorInternal,
     ChatErrorCode.aiFailed => errorAiFailed,
     ChatErrorCode.network => errorNetwork,
+    ChatErrorCode.serviceUnavailable => errorServiceUnavailable,
     ChatErrorCode.unknown => errorUnknown,
   };
 
@@ -63,6 +64,7 @@ extension ChatMessagesText on ChatL10n {
     ComposerIssue.tooLargeAttachment => attachmentTooLarge(
       maxTotalAttachmentBytes ~/ (1024 * 1024),
     ),
+    ComposerIssue.messageTooLong => messageTooLong,
   };
 
   String fileSize(int bytes) {

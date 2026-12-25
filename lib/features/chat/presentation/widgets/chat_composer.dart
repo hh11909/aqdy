@@ -1,4 +1,5 @@
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
+import 'package:aqdy/features/chat/domain/message_rules.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/chat_messages.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
@@ -85,15 +86,10 @@ class ChatComposer extends StatelessWidget {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            final trimmed = value.text.trim();
-            final needsContract = state.needsContract;
-            final visibleIssue =
-                issue ??
-                (needsContract && trimmed.isNotEmpty
-                    ? state.chatId == null
-                          ? ComposerIssue.contractRequired
-                          : ComposerIssue.analysisContractRequired
-                    : null);
+            final text = value.text;
+            final trimmed = text.trim();
+            final tooLong = text.length > maxMessageTextLength;
+            final visibleIssue = tooLong ? ComposerIssue.messageTooLong : issue;
             final hasContent = trimmed.isNotEmpty || pending.isNotEmpty;
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -109,13 +105,35 @@ class ChatComposer extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (trimmed.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: 6,
+                      start: 8,
+                      end: 8,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        l10n.messageCharacterCount(
+                          text.length,
+                          maxMessageTextLength,
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tooLong
+                              ? colors.error
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 AppChatInputBar(
                   controller: controller,
                   hintText: l10n.inputHint,
                   onSend: onSend,
                   onAttach: onAttach,
                   enabled: true,
-                  canSend: !state.isBusy && hasContent && !needsContract,
+                  canSend: !state.isBusy && hasContent && !tooLong,
                 ),
               ],
             );

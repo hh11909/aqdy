@@ -203,7 +203,7 @@
   },
   "errorQuotaExhaustedAt": "Aqdy's free AI limit for today (Gemini free tier) is used up. It resets at {time}. Try again then",
   "@errorQuotaExhaustedAt": {
-    "description": "Error card text for code quota_exhausted; time is the local reset time, e.g. 10:00 AM.",
+    "description": "Error card text for code quota_exhausted; time is the local reset date and time, e.g. Dec 17, 10:00 AM.",
     "placeholders": {
       "time": {
         "type": "String"
@@ -222,9 +222,21 @@
   "@errorNetwork": {
     "description": "Error card text when the device is offline."
   },
+  "errorServiceUnavailable": "The server is starting up. Try again in a moment",
+  "@errorServiceUnavailable": {
+    "description": "Error card text for codes 502/503 when the backend is waking up."
+  },
   "errorUnknown": "Something went wrong. Try again",
   "@errorUnknown": {
     "description": "Generic error card text."
+  },
+  "actionTryAgain": "Try again",
+  "@actionTryAgain": {
+    "description": "Error card button that retries the failed request or job."
+  },
+  "actionUpgrade": "Upgrade",
+  "@actionUpgrade": {
+    "description": "Error card button for plan_limit_reached that opens the subscription screen."
   },
   "attachmentUnsupported": "Only JPG, PNG, HEIC and PDF files are accepted.",
   "@attachmentUnsupported": {
@@ -314,5 +326,37 @@
         "type": "int"
       }
     }
+  },
+  "attachmentPickerFailed": "Couldn't open the camera or file picker. Check permissions and try again",
+  "@attachmentPickerFailed": {
+    "description": "Snackbar shown when opening the camera or file picker fails."
+  },
+  "cameraPhotoAttached": "Photo attached",
+  "@cameraPhotoAttached": {
+    "description": "Snackbar shown after a camera photo is attached, with an action to take another page."
+  },
+  "takeAnotherPage": "Take another page",
+  "@takeAnotherPage": {
+    "description": "Snackbar action that reopens the camera to attach one more page."
+  },
+  "analysisWaitHint": "This can take a few minutes",
+  "@analysisWaitHint": {
+    "description": "Hint shown in the analysis skeleton while the AI is still working."
+  },
+  "messageCharacterCount": "{count} / {max}",
+  "@messageCharacterCount": {
+    "description": "Character counter shown above the composer while typing; count is what the user typed and max is the 4,000-character message limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messageTooLong": "Messages can be up to 4,000 characters.",
+  "@messageTooLong": {
+    "description": "Validation message when the typed message exceeds the 4,000-character limit."
   }
 }

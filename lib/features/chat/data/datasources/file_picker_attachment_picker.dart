@@ -29,10 +29,15 @@ class FilePickerAttachmentPicker implements AttachmentPicker {
   const FilePickerAttachmentPicker({
     this.pickFiles = pickDeviceFiles,
     this.capturePhoto = captureDevicePhoto,
+    this.clearCache = clearCachedFiles,
   });
 
   final Future<List<PickedDeviceFile>> Function() pickFiles;
   final Future<PickedDeviceFile?> Function() capturePhoto;
+  final Future<void> Function() clearCache;
+
+  @override
+  Future<void> clearTemporaryFiles() => clearCache();
 
   @override
   Future<List<ChatAttachment>> pickAttachments({
@@ -91,9 +96,26 @@ Future<List<PickedDeviceFile>> pickDeviceFiles() async {
   ];
 }
 
+/// One camera capture call: the platform camera with optional compression.
+typedef CameraPickImage = Future<XFile?> Function({
+  required ImageSource source,
+  double? maxWidth,
+  int? imageQuality,
+});
+
+/// Camera photos are capped so a page stays readable but uploads stay small.
+const cameraPhotoMaxWidth = 2000.0;
+const cameraPhotoQuality = 85;
+
 /// Default camera source: one photo taken with the device camera.
-Future<PickedDeviceFile?> captureDevicePhoto() async {
-  final image = await ImagePicker().pickImage(source: ImageSource.camera);
+Future<PickedDeviceFile?> captureDevicePhoto({
+  CameraPickImage? pickImage,
+}) async {
+  final image = await (pickImage ?? ImagePicker().pickImage)(
+    source: ImageSource.camera,
+    maxWidth: cameraPhotoMaxWidth,
+    imageQuality: cameraPhotoQuality,
+  );
   if (image == null) return null;
   return PickedDeviceFile(
     name: image.name,
@@ -101,3 +123,6 @@ Future<PickedDeviceFile?> captureDevicePhoto() async {
     readBytes: () async => await image.length(),
   );
 }
+
+/// Default temp-file cleanup: removes cached files created by the pickers.
+Future<void> clearCachedFiles() => FilePicker.clearTemporaryFiles();

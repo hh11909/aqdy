@@ -87,6 +87,7 @@ final class AnalysisMessage extends ChatMessage {
     this.draft = const AnalysisDraft(),
     this.isComplete = false,
     this.analysisId,
+    this.loadFailed = false,
   });
 
   final AnalysisDraft draft;
@@ -97,10 +98,14 @@ final class AnalysisMessage extends ChatMessage {
   /// Stored analysis id from the `done` event (for export PDF, F4).
   final String? analysisId;
 
+  /// True when a stored analysis could not be loaded while reopening the chat.
+  final bool loadFailed;
+
   AnalysisMessage copyWith({
     AnalysisDraft? draft,
     bool? isComplete,
     String? analysisId,
+    bool? loadFailed,
   }) {
     return AnalysisMessage(
       id: id,
@@ -108,11 +113,18 @@ final class AnalysisMessage extends ChatMessage {
       draft: draft ?? this.draft,
       isComplete: isComplete ?? this.isComplete,
       analysisId: analysisId ?? this.analysisId,
+      loadFailed: loadFailed ?? this.loadFailed,
     );
   }
 
   @override
-  List<Object?> get props => [...super.props, draft, isComplete, analysisId];
+  List<Object?> get props => [
+    ...super.props,
+    draft,
+    isComplete,
+    analysisId,
+    loadFailed,
+  ];
 }
 
 /// A plain Markdown answer to a follow-up question.

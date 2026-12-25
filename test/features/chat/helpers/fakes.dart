@@ -48,7 +48,9 @@ const followUpJob = ChatJob(
 class FakeAttachmentPicker implements AttachmentPicker {
   List<ChatAttachment> next = const [];
   int calls = 0;
+  int clearCalls = 0;
   final sources = <AttachmentSource>[];
+  Object? error;
 
   @override
   Future<List<ChatAttachment>> pickAttachments({
@@ -56,7 +58,14 @@ class FakeAttachmentPicker implements AttachmentPicker {
   }) async {
     calls++;
     sources.add(source);
+    final failure = error;
+    if (failure != null) throw failure;
     return next;
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() async {
+    clearCalls++;
   }
 }
 

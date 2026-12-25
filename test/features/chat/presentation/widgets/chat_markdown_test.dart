@@ -7,8 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../helpers/localized_app.dart';
 import '../../../../helpers/memory_preferences_store.dart';
 
-Future<void> _pumpMarkdown(WidgetTester tester, String markdown) async {
-  final localeCubit = LocaleCubit(MemoryPreferencesStore());
+Future<void> _pumpMarkdown(
+  WidgetTester tester,
+  String markdown, {
+  String language = 'en',
+}) async {
+  final localeCubit = LocaleCubit(
+    MemoryPreferencesStore(),
+    fallback: Locale(language),
+  );
   addTearDown(localeCubit.close);
   await tester.pumpWidget(
     localizedApp(
@@ -64,5 +71,55 @@ void main() {
     expect(find.textContaining('Term'), findsOneWidget);
     expect(find.textContaining('Deposit'), findsOneWidget);
     expect(_plainText(tester), isNot(contains('| Term |')));
+  });
+
+  testWidgets('never loads Markdown images, shows alt text only', (
+    tester,
+  ) async {
+    await _pumpMarkdown(
+      tester,
+      'Look:\n\n![Tracker pixel](https://example.com/pixel.png)\n\n'
+      '![](https://example.com/other.png)',
+    );
+
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(RawImage), findsNothing);
+    expect(find.textContaining('Tracker pixel'), findsOneWidget);
+    expect(_plainText(tester), isNot(contains('example.com')));
+  });
+
+  testWidgets('takes its direction from the Markdown content', (tester) async {
+    await _pumpMarkdown(
+      tester,
+      '## ملخص\n\nهذا العقد **غير متوازن**.',
+      language: 'en',
+    );
+    final arabic = find.textContaining('هذا العقد');
+    expect(arabic, findsOneWidget);
+    expect(Directionality.of(tester.element(arabic)), TextDirection.rtl);
+
+    await _pumpMarkdown(
+      tester,
+      '## Summary\n\nThis contract is **one sided**.',
+      language: 'ar',
+    );
+    final english = find.textContaining('This contract is');
+    expect(english, findsOneWidget);
+    expect(Directionality.of(tester.element(english)), TextDirection.ltr);
+  });
+
+  testWidgets('links are plain text, not tappable', (tester) async {
+    await _pumpMarkdown(
+      tester,
+      'Read [the guide](https://example.com/guide) first.',
+    );
+
+    final body = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+    expect(body.onTapLink, isNull);
+    final theme = Theme.of(tester.element(find.byType(MarkdownBody)));
+    expect(body.styleSheet!.a?.color, theme.colorScheme.onSurface);
+    expect(body.styleSheet!.a?.decoration, isNot(TextDecoration.underline));
+    expect(find.textContaining('the guide'), findsOneWidget);
+    expect(_plainText(tester), isNot(contains('example.com')));
   });
 }
