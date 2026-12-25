@@ -15,6 +15,7 @@ import 'package:aqdy/features/chat/data/datasources/json_cache.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_pdf_saver.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:aqdy/features/chat/data/services/chat_prefetch.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
@@ -94,6 +95,15 @@ void main() {
     registerChatDependencies(getIt);
 
     expect(getIt<ChatDataSource>(), isA<CachedChatDataSource>());
+  });
+
+  test('registers the chat prefetcher', () {
+    final getIt = setUpGetIt(baseUrl: 'http://10.0.2.2:5000');
+    getIt.registerSingleton<JsonCache>(FakeJsonCache());
+
+    registerChatDependencies(getIt);
+
+    expect(getIt<ChatPrefetch>(), isA<ChatPrefetch>());
   });
 
   test('declares the chat routes inside the shell', () {

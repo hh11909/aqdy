@@ -11,6 +11,7 @@ import 'package:aqdy/features/chat/data/datasources/json_cache.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_pdf_saver.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:aqdy/features/chat/data/services/chat_prefetch.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
@@ -24,14 +25,16 @@ void registerChatDependencies(GetIt getIt) {
   getIt
     ..registerLazySingleton<ChatDataSource>(() {
       if (!getIt<AppConfig>().hasBackend) return FakeChatDataSource();
-      final api = ApiChatDataSource(
-        getIt<Dio>(),
-        getIt<SseReader>(),
-        getIt<DioExceptionMapper>(),
-        languageCode: () => getIt<LocaleCubit>().state.languageCode,
-      );
+      final api = _apiChatDataSource(getIt);
       final cache = _jsonCache(getIt);
       return cache == null ? api : CachedChatDataSource(api, cache);
+    })
+    ..registerLazySingleton<ChatPrefetch>(() {
+      final cache = _jsonCache(getIt);
+      final source = getIt<AppConfig>().hasBackend
+          ? _apiChatDataSource(getIt)
+          : FakeChatDataSource();
+      return ChatPrefetch(source, cache);
     })
     ..registerLazySingleton<ChatRepository>(
       () => ChatRepositoryImpl(getIt(), const FailureMapper()),
@@ -51,3 +54,10 @@ void registerChatDependencies(GetIt getIt) {
 
 JsonCache? _jsonCache(GetIt getIt) =>
     getIt.isRegistered<JsonCache>() ? getIt<JsonCache>() : null;
+
+ApiChatDataSource _apiChatDataSource(GetIt getIt) => ApiChatDataSource(
+  getIt<Dio>(),
+  getIt<SseReader>(),
+  getIt<DioExceptionMapper>(),
+  languageCode: () => getIt<LocaleCubit>().state.languageCode,
+);
