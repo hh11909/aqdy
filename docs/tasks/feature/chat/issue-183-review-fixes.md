@@ -58,8 +58,8 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 11. Per-block direction in analysis views, clause cards, markdown (finding 7).
 - [x] 12. Overflow fixes with `Wrap` at 320px / 1.5x text EN+AR for clause cards and suggestion chips (finding 8).
 - [x] 13. Composer hint only on send attempt + 4000-char limit display (findings 12, 15).
-- [ ] 14. ARB keys (EN/AR) for every new string, regenerate l10n.
-- [ ] Final: definition of done (AGENTS.md section 11)
+- [x] 14. ARB keys (EN/AR) for every new string, regenerate l10n.
+- [x] Final: definition of done (AGENTS.md section 11)
 
 ## Shared-code proposals
 
@@ -89,3 +89,4 @@ _None yet._
 - 2026-12-25: step 11 parse `contract_language` and give each analysis/clause/Markdown content block its own direction from content (contract language fallback); `fix(chat): lay out analysis blocks by content direction`.
 - 2026-12-25: step 12 clause card footer uses `Wrap` and suggestion chip labels wrap instead of fading; widget test at 320px/1.5x in EN and AR; `fix(chat): wrap clause footer and suggestion chips`.
 - 2026-12-25: step 13 contract/analysis hints only after a send attempt, character counter with localized 4,000-character limit message and cubit guard; `fix(chat): show contract hint on send and the character limit`.
+- 2026-12-25: step 14 audited chat EN/AR ARBs (79 keys each, all with descriptions), regenerated l10n with `tool/gen_l10n.sh --no-check chat` (Python missing on this machine, so EN/AR parity checked with PowerShell); Final definition of done: lane-only diff, analyze clean, all 188 chat tests pass; `docs(chat): complete issue 183 localization and done checklist`.
