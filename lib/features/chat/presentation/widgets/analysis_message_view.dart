@@ -187,32 +187,41 @@ class _AnalysisSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ChatSkeletonBox(height: 52, radius: 14),
-        SizedBox(height: 12),
-        Row(
+        Text(
+          context.chatL10n.analysisWaitHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        const ChatSkeletonBox(height: 52, radius: 14),
+        const SizedBox(height: 12),
+        const Row(
           children: [
             Expanded(child: ChatSkeletonBox(height: 88, radius: 12)),
             SizedBox(width: 10),
             Expanded(child: ChatSkeletonBox(height: 88, radius: 12)),
           ],
         ),
-        SizedBox(height: 18),
-        ChatSkeletonBox(width: 120, height: 16),
-        SizedBox(height: 10),
-        ChatSkeletonLines(lines: 3),
-        SizedBox(height: 18),
-        ChatSkeletonBox(width: 140, height: 16),
-        SizedBox(height: 10),
-        _ClauseSkeleton(),
-        SizedBox(height: 16),
-        ChatSkeletonBox(width: 100, height: 16),
-        SizedBox(height: 10),
-        _KeyDatesSkeleton(),
-        SizedBox(height: 18),
-        ChatSkeletonLines(lines: 4),
+        const SizedBox(height: 18),
+        const ChatSkeletonBox(width: 120, height: 16),
+        const SizedBox(height: 10),
+        const ChatSkeletonLines(lines: 3),
+        const SizedBox(height: 18),
+        const ChatSkeletonBox(width: 140, height: 16),
+        const SizedBox(height: 10),
+        const _ClauseSkeleton(),
+        const SizedBox(height: 16),
+        const ChatSkeletonBox(width: 100, height: 16),
+        const SizedBox(height: 10),
+        const _KeyDatesSkeleton(),
+        const SizedBox(height: 18),
+        const ChatSkeletonLines(lines: 4),
       ],
     );
   }

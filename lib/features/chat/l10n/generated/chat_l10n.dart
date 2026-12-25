@@ -547,6 +547,12 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'Take another page'**
   String get takeAnotherPage;
+
+  /// Hint shown in the analysis skeleton while the AI is still working.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a few minutes'**
+  String get analysisWaitHint;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

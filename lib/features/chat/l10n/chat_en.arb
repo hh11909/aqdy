@@ -338,5 +338,9 @@
   "takeAnotherPage": "Take another page",
   "@takeAnotherPage": {
     "description": "Snackbar action that reopens the camera to attach one more page."
+  },
+  "analysisWaitHint": "This can take a few minutes",
+  "@analysisWaitHint": {
+    "description": "Hint shown in the analysis skeleton while the AI is still working."
   }
 }

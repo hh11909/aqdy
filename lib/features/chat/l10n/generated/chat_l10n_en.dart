@@ -262,4 +262,7 @@ class ChatL10nEn extends ChatL10n {
 
   @override
   String get takeAnotherPage => 'Take another page';
+
+  @override
+  String get analysisWaitHint => 'This can take a few minutes';
 }

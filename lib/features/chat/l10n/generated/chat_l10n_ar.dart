@@ -268,4 +268,7 @@ class ChatL10nAr extends ChatL10n {
 
   @override
   String get takeAnotherPage => 'التقط صفحة أخرى';
+
+  @override
+  String get analysisWaitHint => 'قد يستغرق هذا بضع دقائق';
 }

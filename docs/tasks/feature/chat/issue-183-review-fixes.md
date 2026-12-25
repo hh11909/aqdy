@@ -53,7 +53,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
 - [x] 7. Temp-file cleanup after upload and camera compression params + picker error surface (findings 6, 11, 16).
 - [x] 8. Route replace to `/chat/:id` when chat id arrives without rebuilding (finding 3).
-- [ ] 9. Scroll to new answer once, not each streaming piece; skeleton wait hint (findings 5).
+- [x] 9. Scroll to new answer once, not each streaming piece; skeleton wait hint (findings 5).
 - [ ] 10. Message list `ListView.builder` (finding 10).
 - [ ] 11. Per-block direction in analysis views, clause cards, markdown (finding 7).
 - [ ] 12. Overflow fixes with `Wrap` at 320px / 1.5x text EN+AR for clause cards and suggestion chips (finding 8).
@@ -84,3 +84,4 @@ _None yet._
 - 2026-12-24: step 6 cubit retry keeps files/text until success, retries failed send/analysis/open, temp cleanup on success/close; `fix(chat): keep failed files and text for retry`.
 - 2026-12-24: step 7 camera photos capped at 2000px/85 quality with "Take another page", picker errors show a localized snackbar, picker cache cleared after upload; `fix(chat): compress camera photos and surface picker errors`.
 - 2026-12-25: step 8 new chat replaces its route with `/chat/:id` once the id arrives while reusing the same cubit session (no refetch/rebuild); `fix(chat): replace new chat route once id arrives`.
+- 2026-12-25: step 9 scrolls once to the start of a newly arrived answer and leaves the viewport alone while chunks stream; skeleton shows localized "This can take a few minutes" hint; `fix(chat): scroll to new answer once and add wait hint`.

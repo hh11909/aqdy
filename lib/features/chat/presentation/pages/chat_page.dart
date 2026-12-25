@@ -1,4 +1,5 @@
 import 'package:aqdy/core/router/app_routes.dart';
+import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
@@ -39,6 +40,10 @@ class _ChatPageState extends State<ChatPage> {
   AppHeaderController? _headerController;
   (String?, String?, bool, String)? _headerSnapshot;
   String? _lastFailedText;
+  int _seenMessageCount = 0;
+  ChatErrorCode? _seenErrorCode;
+  String? _pendingAnswerId;
+  final _pendingAnswerKey = GlobalKey();
 
   @override
   void didChangeDependencies() {
@@ -107,15 +112,53 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   void _scrollToBottom() {
-    if (!_scrollController.hasClients) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
     });
+  }
+
+  void _scrollToNewAnswer({int attempt = 0}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final answerContext = _pendingAnswerKey.currentContext;
+      if (answerContext != null) {
+        Scrollable.ensureVisible(
+          answerContext,
+          alignment: 0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+        _pendingAnswerId = null;
+        return;
+      }
+      if (attempt < 3 && _scrollController.hasClients) {
+        // The list is lazy, so the new answer is not built yet: bring the end
+        // into view, then align its start on the next frame.
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        _scrollToNewAnswer(attempt: attempt + 1);
+        return;
+      }
+      _pendingAnswerId = null;
+    });
+  }
+
+  void _handleMessagesChanged(ChatState state) {
+    final count = state.messages.length;
+    final errorAppeared = state.errorCode != null && _seenErrorCode == null;
+    if (count > _seenMessageCount && _seenMessageCount > 0) {
+      final last = state.messages.last;
+      if (last is UserMessage) {
+        _scrollToBottom();
+      } else {
+        _pendingAnswerId = last.id;
+        _scrollToNewAnswer();
+      }
+    } else if (errorAppeared) {
+      _scrollToBottom();
+    }
+    _seenMessageCount = count;
+    _seenErrorCode = state.errorCode;
   }
 
   Future<void> _exportPdf(String analysisId) async {
@@ -178,22 +221,26 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
-  Widget _messageView(ChatMessage message) => switch (message) {
-    UserMessage() => UserMessageView(message),
-    AnalysisMessage() => AnalysisMessageView(message),
-    FollowUpMessage() => FollowUpMessageView(message),
-  };
+  Widget _messageView(ChatMessage message) {
+    final view = switch (message) {
+      UserMessage() => UserMessageView(message),
+      AnalysisMessage() => AnalysisMessageView(message),
+      FollowUpMessage() => FollowUpMessageView(message),
+    };
+    if (message.id != _pendingAnswerId) return view;
+    return KeyedSubtree(key: _pendingAnswerKey, child: view);
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChatCubit, ChatState>(
       listenWhen: (previous, current) =>
-          previous.messages != current.messages ||
+          previous.messages.length != current.messages.length ||
           previous.errorCode != current.errorCode ||
           previous.failedSendText != current.failedSendText,
       listener: (context, state) {
         _restoreFailedText(state);
-        _scrollToBottom();
+        _handleMessagesChanged(state);
       },
       builder: (context, state) {
         WidgetsBinding.instance.addPostFrameCallback((_) {

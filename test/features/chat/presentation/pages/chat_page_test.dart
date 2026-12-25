@@ -470,6 +470,142 @@ void main() {
   });
 
   group('streaming analysis and follow-up', () {
+    testWidgets('skeleton shows a wait hint while the analysis is pending', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(tester, repository, attachmentPicker: picker);
+
+      await _pickFile(tester, picker, 'lease_agreement.pdf');
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(ChatSkeletonBox), findsWidgets);
+      expect(find.text('This can take a few minutes'), findsOneWidget);
+
+      controller.add(const ChatRiskEvent(_risk));
+      await tester.pumpAndSettle();
+      expect(find.text('This can take a few minutes'), findsNothing);
+    });
+
+    testWidgets(
+      'scrolls to the new answer once and not on every streaming chunk',
+      (tester) async {
+        final savedAt = DateTime.utc(2026, 12, 17, 10);
+        final repository = FakeChatRepository();
+        repository.fetchResults.add(
+          Result.success(
+            ChatConversation(
+              chatId: 'chat-1',
+              title: 'Residential Lease',
+              messages: [
+                UserMessage(
+                  id: 'msg-1',
+                  createdAt: savedAt,
+                  text: 'Review this lease',
+                  fileCount: 1,
+                ),
+                AnalysisMessage(
+                  id: 'msg-2',
+                  createdAt: savedAt,
+                  draft: const AnalysisDraft(
+                    risk: _risk,
+                    clauses: [_clause],
+                    keyDates: _keyDates,
+                    explanationMd: '## Summary\n\nOne sided.',
+                  ),
+                  isComplete: true,
+                  analysisId: 'analysis-1',
+                ),
+                for (var i = 0; i < 8; i++)
+                  FollowUpMessage(
+                    id: 'follow-$i',
+                    createdAt: savedAt,
+                    markdown: 'Answer $i\n\nMore details about the contract.',
+                    isComplete: true,
+                  ),
+              ],
+            ),
+          ),
+        );
+        repository.sendResults.add(const Result.success(followUpJob));
+        final controller = StreamController<ChatEvent>();
+        addTearDown(() async {
+          if (controller.hasListener) {
+            await controller.close();
+          } else {
+            unawaited(controller.close());
+          }
+        });
+        repository.streams[followUpJob.jobId] = controller.stream;
+        final cubit = await pumpChat(tester, repository);
+        await cubit.openChat('chat-1');
+        await tester.pumpAndSettle();
+
+        final list = find.descendant(
+          of: find.byType(ChatPage),
+          matching: find.byType(ListView),
+        );
+        ScrollController scrollController() =>
+            tester.widget<ListView>(list).controller!;
+
+        // Opening a saved chat leaves the view at the top.
+        expect(scrollController().offset, 0);
+
+        await tester.enterText(
+          find.byType(TextField),
+          'What about the deposit?',
+        );
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.arrow_upward));
+        await tester.pump();
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        // Sending brings the start of the new answer into view once.
+        expect(find.byType(FollowUpMessageView).last, findsOneWidget);
+        final answerOffset = scrollController().offset;
+        expect(answerOffset, greaterThan(0));
+        final answerTop = tester
+            .getTopLeft(find.byType(FollowUpMessageView).last)
+            .dy;
+        expect(answerTop, lessThan(600));
+
+        // Scroll back up to keep reading earlier messages while the answer
+        // streams in.
+        await tester.drag(list, const Offset(0, 300));
+        await tester.pumpAndSettle();
+        final readingOffset = scrollController().offset;
+        expect(readingOffset, lessThan(answerOffset));
+        expect(
+          readingOffset,
+          lessThan(scrollController().position.maxScrollExtent),
+        );
+
+        controller.add(
+          const ChatAnswerEvent('Ask for an **itemized** statement. '),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          scrollController().offset,
+          moreOrLessEquals(readingOffset, epsilon: 0.5),
+        );
+
+        controller.add(const ChatAnswerEvent('Also mention the deposit.'));
+        await tester.pumpAndSettle();
+        expect(
+          scrollController().offset,
+          moreOrLessEquals(readingOffset, epsilon: 0.5),
+        );
+      },
+    );
+
     testWidgets('skeleton -> analysis card -> follow-up bubble renders', (
       tester,
     ) async {
@@ -1287,6 +1423,39 @@ void main() {
       expect(find.text('اختيار من الجهاز'), findsOneWidget);
       expect(find.text('جوجل درايف'), findsOneWidget);
       expect(find.text('إلغاء'), findsOneWidget);
+    });
+
+    testWidgets('analysis wait hint is localized and RTL', (tester) async {
+      final repository = FakeChatRepository();
+      repository.sendResults.add(const Result.success(analysisJob));
+      final controller = StreamController<ChatEvent>();
+      addTearDown(controller.close);
+      repository.streams[analysisJob.jobId] = controller.stream;
+      final picker = FakeAttachmentPicker();
+      await pumpChat(
+        tester,
+        repository,
+        language: 'ar',
+        attachmentPicker: picker,
+      );
+
+      await _pickFile(
+        tester,
+        picker,
+        'lease_agreement.pdf',
+        sourceLabel: 'اختيار من الجهاز',
+      );
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      await tester.pump();
+
+      final hint = find.text('قد يستغرق هذا بضع دقائق');
+      expect(hint, findsOneWidget);
+      expect(Directionality.of(tester.element(hint)), TextDirection.rtl);
+
+      controller.add(const ChatRiskEvent(_risk));
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing);
     });
 
     testWidgets('failed chat follow-up hint is localized and RTL', (

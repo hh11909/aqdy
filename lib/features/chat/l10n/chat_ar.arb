@@ -338,5 +338,9 @@
   "takeAnotherPage": "التقط صفحة أخرى",
   "@takeAnotherPage": {
     "description": "Snackbar action that reopens the camera to attach one more page."
+  },
+  "analysisWaitHint": "قد يستغرق هذا بضع دقائق",
+  "@analysisWaitHint": {
+    "description": "Hint shown in the analysis skeleton while the AI is still working."
   }
 }
