@@ -36,7 +36,7 @@ From `docs/ui-design.md`:
 - [x] Widget: scroll-to-bottom triggered once per new answer, not on every streaming chunk; skeleton shows "This can take a few minutes".
 - [ ] Picker: camera passes `maxWidth`/`imageQuality`; picker errors surface a localized message; temp files cleared after upload success.
 - [x] Widget: RTL/LTR per block from content/`contract_language` (EN text in AR app and AR text in EN app).
-- [ ] Widget: clause card and suggestion chips do not overflow at 320px width and 1.5x text scale, EN and AR.
+- [x] Widget: clause card and suggestion chips do not overflow at 320px width and 1.5x text scale, EN and AR.
 - [x] Widget: message list uses `ListView.builder` (lazy children).
 - [ ] Widget: composer contract hint appears only after send attempt (not on typing), and 4000-char limit is communicated.
 - [ ] Risk style uses shared `AppRiskColors` (light and dark match drawer).
@@ -56,7 +56,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 9. Scroll to new answer once, not each streaming piece; skeleton wait hint (findings 5).
 - [x] 10. Message list `ListView.builder` (finding 10).
 - [x] 11. Per-block direction in analysis views, clause cards, markdown (finding 7).
-- [ ] 12. Overflow fixes with `Wrap` at 320px / 1.5x text EN+AR for clause cards and suggestion chips (finding 8).
+- [x] 12. Overflow fixes with `Wrap` at 320px / 1.5x text EN+AR for clause cards and suggestion chips (finding 8).
 - [ ] 13. Composer hint only on send attempt + 4000-char limit display (findings 12, 15).
 - [ ] 14. ARB keys (EN/AR) for every new string, regenerate l10n.
 - [ ] Final: definition of done (AGENTS.md section 11)
@@ -87,3 +87,4 @@ _None yet._
 - 2026-12-25: step 9 scrolls once to the start of a newly arrived answer and leaves the viewport alone while chunks stream; skeleton shows localized "This can take a few minutes" hint; `fix(chat): scroll to new answer once and add wait hint`.
 - 2026-12-25: step 10 message list uses lazy `ListView.builder`; `fix(chat): build message list lazily`.
 - 2026-12-25: step 11 parse `contract_language` and give each analysis/clause/Markdown content block its own direction from content (contract language fallback); `fix(chat): lay out analysis blocks by content direction`.
+- 2026-12-25: step 12 clause card footer uses `Wrap` and suggestion chip labels wrap instead of fading; widget test at 320px/1.5x in EN and AR; `fix(chat): wrap clause footer and suggestion chips`.

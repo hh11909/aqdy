@@ -90,7 +90,11 @@ class ClauseCard extends StatelessWidget {
             textColor: colors.onSurface,
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Container(
                 padding: const EdgeInsetsDirectional.symmetric(
@@ -110,7 +114,6 @@ class ClauseCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Spacer(),
               TextButton.icon(
                 onPressed: () => _copySuggestion(context),
                 icon: const Icon(Icons.copy_rounded, size: 16),

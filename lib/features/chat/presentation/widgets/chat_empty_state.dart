@@ -45,7 +45,14 @@ class ChatEmptyState extends StatelessWidget {
               children: [
                 for (final suggestion in suggestions)
                   ActionChip(
-                    label: Text(suggestion),
+                    label: Builder(
+                      builder: (context) => DefaultTextStyle(
+                        style: DefaultTextStyle.of(context).style,
+                        softWrap: true,
+                        overflow: TextOverflow.clip,
+                        child: Text(suggestion),
+                      ),
+                    ),
                     onPressed: () => onSuggestionTap(suggestion),
                     backgroundColor: colors.surface,
                     side: BorderSide(color: colors.outlineVariant),
