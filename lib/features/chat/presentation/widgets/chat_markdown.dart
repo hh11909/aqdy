@@ -1,3 +1,5 @@
+import 'package:aqdy/features/chat/domain/entities/analysis.dart';
+import 'package:aqdy/features/chat/presentation/widgets/directional_content.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,9 +8,13 @@ import 'package:material_ui/material_ui.dart';
 /// Uses `flutter_markdown_plus` with its GitHub-flavored extension set (tables,
 /// strikethrough, task lists) and styles it with the app theme.
 class ChatMarkdown extends StatelessWidget {
-  const ChatMarkdown(this.markdown, {super.key});
+  const ChatMarkdown(this.markdown, {super.key, this.language});
 
   final String markdown;
+
+  /// Contract language when known, used only when the content itself has no
+  /// strong directional characters.
+  final ContractLanguage? language;
 
   @override
   Widget build(BuildContext context) {
@@ -95,20 +101,24 @@ class ChatMarkdown extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
     );
 
-    return MarkdownBody(
-      data: markdown,
-      styleSheet: styleSheet,
-      imageBuilder: (uri, title, alt) {
-        final label = alt?.trim() ?? '';
-        if (label.isEmpty) return const SizedBox.shrink();
-        return Text(
-          label,
-          style: bodyStyle?.copyWith(
-            color: colors.onSurfaceVariant,
-            fontStyle: FontStyle.italic,
-          ),
-        );
-      },
+    return DirectionalContent(
+      text: markdown,
+      language: language,
+      child: MarkdownBody(
+        data: markdown,
+        styleSheet: styleSheet,
+        imageBuilder: (uri, title, alt) {
+          final label = alt?.trim() ?? '';
+          if (label.isEmpty) return const SizedBox.shrink();
+          return Text(
+            label,
+            style: bodyStyle?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontStyle: FontStyle.italic,
+            ),
+          );
+        },
+      ),
     );
   }
 }

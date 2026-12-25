@@ -1438,6 +1438,116 @@ void main() {
     );
   });
 
+  group('text direction', () {
+    testWidgets('English analysis blocks stay LTR inside the Arabic app', (
+      tester,
+    ) async {
+      final repository = FakeChatRepository();
+      await _pumpCompletedAnalysis(tester, repository, language: 'ar');
+
+      final summary = find.text(_risk.summary);
+      expect(Directionality.of(tester.element(summary)), TextDirection.ltr);
+      for (final text in [
+        _clause.title,
+        _clause.quote,
+        _clause.issue,
+        _clause.suggestion,
+        _keyDates.first.label,
+      ]) {
+        final finder = find.text(text);
+        expect(finder, findsOneWidget, reason: text);
+        expect(
+          Directionality.of(tester.element(finder)),
+          TextDirection.ltr,
+          reason: text,
+        );
+      }
+      final explanation = find.textContaining('One sided.');
+      expect(explanation, findsOneWidget);
+      expect(Directionality.of(tester.element(explanation)), TextDirection.ltr);
+    });
+
+    testWidgets('Arabic analysis blocks stay RTL inside the English app', (
+      tester,
+    ) async {
+      const riskAr = AnalysisRisk(
+        contractLanguage: ContractLanguage.arabic,
+        contractTitle: 'عقد إيجار',
+        riskLevel: RiskLevel.danger,
+        summary: 'هذا العقد يحمّل المستأجر التزامات كثيرة.',
+        parties: [Party(role: 'المالك', description: 'يملك الشقة.')],
+        partyBalance: PartyBalance(favoredIndex: 0, reason: 'يفيد المالك.'),
+      );
+      const clauseAr = FlaggedClause(
+        title: 'إخلاء فوري',
+        quote: 'للمالك إنهاء العقد فورًا دون إشعار.',
+        issue: 'لا توجد مهلة لتصحيح المخالفة.',
+        suggestion: 'اشترط إشعارًا كتابيًا ومهلة ثلاثين يومًا.',
+        severity: ClauseSeverity.high,
+        category: ClauseCategory.termination,
+      );
+      const keyDateAr = KeyDate(
+        label: 'تجديد الإيجار',
+        date: '2027-06-30',
+        kind: KeyDateKind.renewal,
+      );
+      final savedAt = DateTime.utc(2026, 12, 17, 10);
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        Result.success(
+          ChatConversation(
+            chatId: 'chat-1',
+            title: 'Residential Lease',
+            messages: [
+              UserMessage(
+                id: 'msg-1',
+                createdAt: savedAt,
+                text: 'راجع العقد',
+                fileCount: 1,
+              ),
+              AnalysisMessage(
+                id: 'msg-2',
+                createdAt: savedAt.add(const Duration(minutes: 1)),
+                analysisId: 'analysis-1',
+                isComplete: true,
+                draft: const AnalysisDraft(
+                  risk: riskAr,
+                  clauses: [clauseAr],
+                  keyDates: [keyDateAr],
+                  explanationMd: '## ملخص\n\nالعقد غير متوازن.',
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final cubit = await pumpChat(tester, repository);
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      for (final text in [
+        riskAr.summary,
+        riskAr.partyBalance.reason,
+        clauseAr.title,
+        clauseAr.quote,
+        clauseAr.issue,
+        clauseAr.suggestion,
+        keyDateAr.label,
+      ]) {
+        final finder = find.text(text);
+        expect(finder, findsOneWidget, reason: text);
+        expect(
+          Directionality.of(tester.element(finder)),
+          TextDirection.rtl,
+          reason: text,
+        );
+      }
+      final explanation = find.textContaining('العقد غير متوازن');
+      expect(explanation, findsOneWidget);
+      expect(Directionality.of(tester.element(explanation)), TextDirection.rtl);
+    });
+  });
+
   group('Arabic', () {
     testWidgets('renders RTL with Arabic strings', (tester) async {
       final repository = FakeChatRepository();

@@ -7,8 +7,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../helpers/localized_app.dart';
 import '../../../../helpers/memory_preferences_store.dart';
 
-Future<void> _pumpMarkdown(WidgetTester tester, String markdown) async {
-  final localeCubit = LocaleCubit(MemoryPreferencesStore());
+Future<void> _pumpMarkdown(
+  WidgetTester tester,
+  String markdown, {
+  String language = 'en',
+}) async {
+  final localeCubit = LocaleCubit(
+    MemoryPreferencesStore(),
+    fallback: Locale(language),
+  );
   addTearDown(localeCubit.close);
   await tester.pumpWidget(
     localizedApp(
@@ -79,6 +86,26 @@ void main() {
     expect(find.byType(RawImage), findsNothing);
     expect(find.textContaining('Tracker pixel'), findsOneWidget);
     expect(_plainText(tester), isNot(contains('example.com')));
+  });
+
+  testWidgets('takes its direction from the Markdown content', (tester) async {
+    await _pumpMarkdown(
+      tester,
+      '## ملخص\n\nهذا العقد **غير متوازن**.',
+      language: 'en',
+    );
+    final arabic = find.textContaining('هذا العقد');
+    expect(arabic, findsOneWidget);
+    expect(Directionality.of(tester.element(arabic)), TextDirection.rtl);
+
+    await _pumpMarkdown(
+      tester,
+      '## Summary\n\nThis contract is **one sided**.',
+      language: 'ar',
+    );
+    final english = find.textContaining('This contract is');
+    expect(english, findsOneWidget);
+    expect(Directionality.of(tester.element(english)), TextDirection.ltr);
   });
 
   testWidgets('links are plain text, not tappable', (tester) async {

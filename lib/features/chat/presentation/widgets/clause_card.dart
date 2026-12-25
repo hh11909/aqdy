@@ -1,6 +1,7 @@
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/l10n/generated/chat_l10n_extension.dart';
 import 'package:aqdy/features/chat/presentation/chat_messages.dart';
+import 'package:aqdy/features/chat/presentation/widgets/directional_content.dart';
 import 'package:aqdy/features/chat/presentation/widgets/risk_style.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,9 +9,12 @@ import 'package:material_ui/material_ui.dart';
 /// One flagged clause card: severity pill, title, current-text box, issue,
 /// suggested-text box, category tag and Copy suggestion action.
 class ClauseCard extends StatelessWidget {
-  const ClauseCard({super.key, required this.clause});
+  const ClauseCard({super.key, required this.clause, this.language});
 
   final FlaggedClause clause;
+
+  /// Language the analysis free text is written in, when known.
+  final ContractLanguage? language;
 
   Future<void> _copySuggestion(BuildContext context) async {
     final l10n = context.chatL10n;
@@ -42,34 +46,44 @@ class ClauseCard extends StatelessWidget {
             container: severity.container,
           ),
           const SizedBox(height: 10),
-          Text(
-            clause.title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: colors.onSurface,
-              fontWeight: FontWeight.w700,
+          DirectionalContent(
+            text: clause.title,
+            language: language,
+            child: Text(
+              clause.title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 10),
           _QuoteBox(
             label: l10n.clauseCurrentText,
             text: clause.quote,
+            language: language,
             background: colors.errorContainer,
             border: colors.error.withValues(alpha: 0.25),
             labelColor: colors.error,
             textColor: colors.onSurface,
           ),
           const SizedBox(height: 10),
-          Text(
-            clause.issue,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.4,
+          DirectionalContent(
+            text: clause.issue,
+            language: language,
+            child: Text(
+              clause.issue,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
           ),
           const SizedBox(height: 10),
           _QuoteBox(
             label: l10n.clauseSuggested,
             text: clause.suggestion,
+            language: language,
             background: colors.primary.withValues(alpha: 0.08),
             border: colors.primary.withValues(alpha: 0.25),
             labelColor: colors.primary,
@@ -114,6 +128,7 @@ class _QuoteBox extends StatelessWidget {
   const _QuoteBox({
     required this.label,
     required this.text,
+    this.language,
     required this.background,
     required this.border,
     required this.labelColor,
@@ -122,6 +137,7 @@ class _QuoteBox extends StatelessWidget {
 
   final String label;
   final String text;
+  final ContractLanguage? language;
   final Color background;
   final Color border;
   final Color labelColor;
@@ -149,11 +165,15 @@ class _QuoteBox extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            text,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: textColor,
-              height: 1.45,
+          DirectionalContent(
+            text: text,
+            language: language,
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: textColor,
+                height: 1.45,
+              ),
             ),
           ),
         ],

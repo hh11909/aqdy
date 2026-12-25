@@ -3,6 +3,10 @@ import 'package:equatable/equatable.dart';
 /// `risk_level` in `docs/analysis-schema.md`.
 enum RiskLevel { safe, caution, danger }
 
+/// `contract_language` in `docs/analysis-schema.md`; the analysis free text is
+/// written in this language.
+enum ContractLanguage { arabic, english }
+
 /// `severity` of a flagged clause.
 enum ClauseSeverity { low, medium, high }
 
@@ -62,6 +66,7 @@ class AnalysisRisk extends Equatable {
     required this.summary,
     required this.parties,
     required this.partyBalance,
+    this.contractLanguage,
   });
 
   final String contractTitle;
@@ -69,6 +74,10 @@ class AnalysisRisk extends Equatable {
   final String summary;
   final List<Party> parties;
   final PartyBalance partyBalance;
+
+  /// Language the contract and the analysis free text are written in, when
+  /// known. Null for old or incomplete data; callers detect content direction.
+  final ContractLanguage? contractLanguage;
 
   /// Role of the favored party, or null when balanced.
   String? get favoredRole => partyBalance.favoredRole(parties);
@@ -80,6 +89,7 @@ class AnalysisRisk extends Equatable {
     summary,
     parties,
     partyBalance,
+    contractLanguage,
   ];
 }
 

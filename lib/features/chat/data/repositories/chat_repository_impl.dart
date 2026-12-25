@@ -270,6 +270,11 @@ class ChatRepositoryImpl implements ChatRepository {
         favoredIndex: favoredIndex,
         reason: _string(balance['reason']),
       ),
+      contractLanguage: switch (_string(data['contract_language'])) {
+        'ar' => ContractLanguage.arabic,
+        'en' => ContractLanguage.english,
+        _ => null,
+      },
     );
   }
 

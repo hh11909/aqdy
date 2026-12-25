@@ -9,6 +9,7 @@ import 'package:aqdy/features/chat/presentation/widgets/chat_markdown.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_meta.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_skeleton.dart';
 import 'package:aqdy/features/chat/presentation/widgets/clause_card.dart';
+import 'package:aqdy/features/chat/presentation/widgets/directional_content.dart';
 import 'package:aqdy/features/chat/presentation/widgets/risk_style.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,18 +126,22 @@ class _AnalysisBody extends StatelessWidget {
         const SizedBox(height: 18),
         _SectionTitle(l10n.summaryTitle),
         const SizedBox(height: 6),
-        Text(
-          risk.summary,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurface,
-            height: 1.45,
+        DirectionalContent(
+          text: risk.summary,
+          language: risk.contractLanguage,
+          child: Text(
+            risk.summary,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurface,
+              height: 1.45,
+            ),
           ),
         ),
         if (risk.parties.isNotEmpty) ...[
           const SizedBox(height: 16),
           _SectionTitle(l10n.partiesTitle),
           const SizedBox(height: 8),
-          _PartiesList(parties: risk.parties),
+          _PartiesList(parties: risk.parties, language: risk.contractLanguage),
         ],
         const SizedBox(height: 20),
         Row(
@@ -156,7 +161,7 @@ class _AnalysisBody extends StatelessWidget {
         for (final clause in draft.clauses)
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: 10),
-            child: ClauseCard(clause: clause),
+            child: ClauseCard(clause: clause, language: risk.contractLanguage),
           ),
         if (!draft.clausesComplete) const _ClauseSkeleton(),
         if (keyDates == null) ...[
@@ -168,11 +173,11 @@ class _AnalysisBody extends StatelessWidget {
           const SizedBox(height: 8),
           _SectionTitle(l10n.keyDatesTitle),
           const SizedBox(height: 8),
-          _KeyDatesList(keyDates: keyDates),
+          _KeyDatesList(keyDates: keyDates, language: risk.contractLanguage),
         ],
         if (draft.explanationMd.isNotEmpty) ...[
           const SizedBox(height: 18),
-          ChatMarkdown(draft.explanationMd),
+          ChatMarkdown(draft.explanationMd, language: risk.contractLanguage),
         ] else if (!message.isComplete) ...[
           const SizedBox(height: 18),
           const ChatSkeletonLines(lines: 4),
@@ -324,22 +329,30 @@ class _BalanceValue extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w700,
+        DirectionalContent(
+          text: value,
+          language: risk.contractLanguage,
+          child: Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (reason.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(
-            reason,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.35,
+          DirectionalContent(
+            text: reason,
+            language: risk.contractLanguage,
+            child: Text(
+              reason,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.35,
+              ),
             ),
           ),
         ],
@@ -367,9 +380,10 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _PartiesList extends StatelessWidget {
-  const _PartiesList({required this.parties});
+  const _PartiesList({required this.parties, this.language});
 
   final List<Party> parties;
+  final ContractLanguage? language;
 
   @override
   Widget build(BuildContext context) {
@@ -380,20 +394,28 @@ class _PartiesList extends StatelessWidget {
       children: [
         for (var i = 0; i < parties.length; i++) ...[
           if (i > 0) const SizedBox(height: 10),
-          Text(
-            parties[i].role,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.onSurface,
-              fontWeight: FontWeight.w700,
+          DirectionalContent(
+            text: parties[i].role,
+            language: language,
+            child: Text(
+              parties[i].role,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           if (parties[i].description.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(
-              parties[i].description,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.4,
+            DirectionalContent(
+              text: parties[i].description,
+              language: language,
+              child: Text(
+                parties[i].description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
             ),
           ],
@@ -434,9 +456,10 @@ class _ClauseSkeleton extends StatelessWidget {
 }
 
 class _KeyDatesList extends StatelessWidget {
-  const _KeyDatesList({required this.keyDates});
+  const _KeyDatesList({required this.keyDates, this.language});
 
   final List<KeyDate> keyDates;
+  final ContractLanguage? language;
 
   @override
   Widget build(BuildContext context) {
@@ -444,7 +467,7 @@ class _KeyDatesList extends StatelessWidget {
       children: [
         for (var i = 0; i < keyDates.length; i++) ...[
           if (i > 0) const SizedBox(height: 8),
-          _KeyDateRow(date: keyDates[i]),
+          _KeyDateRow(date: keyDates[i], language: language),
         ],
       ],
     );
@@ -452,9 +475,10 @@ class _KeyDatesList extends StatelessWidget {
 }
 
 class _KeyDateRow extends StatelessWidget {
-  const _KeyDateRow({required this.date});
+  const _KeyDateRow({required this.date, this.language});
 
   final KeyDate date;
+  final ContractLanguage? language;
 
   @override
   Widget build(BuildContext context) {
@@ -484,11 +508,15 @@ class _KeyDateRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  date.label,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.onSurface,
-                    fontWeight: FontWeight.w600,
+                DirectionalContent(
+                  text: date.label,
+                  language: language,
+                  child: Text(
+                    date.label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),

@@ -269,6 +269,7 @@ void main() {
       expect(events, hasLength(6));
       final risk = (events[0] as ChatRiskEvent).risk;
       expect(risk.contractTitle, 'Lease');
+      expect(risk.contractLanguage, ContractLanguage.english);
       expect(risk.riskLevel, RiskLevel.danger);
       expect(risk.summary, 'One sided lease.');
       expect(risk.parties.map((p) => p.role), ['Landlord', 'Tenant']);
@@ -315,6 +316,7 @@ void main() {
 
       final risk = (events.first as ChatRiskEvent).risk;
       expect(risk.riskLevel, RiskLevel.safe);
+      expect(risk.contractLanguage, isNull);
       expect(risk.partyBalance.isBalanced, isTrue);
       expect(risk.parties, isEmpty);
       expect((events[1] as ChatKeyDatesEvent).keyDates, isEmpty);
