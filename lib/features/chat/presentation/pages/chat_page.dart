@@ -231,6 +231,31 @@ class _ChatPageState extends State<ChatPage> {
     return KeyedSubtree(key: _pendingAnswerKey, child: view);
   }
 
+  Widget _buildMessageList(ChatState state) {
+    final messageCount = state.messages.length;
+    final hasError = state.errorCode != null;
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 12),
+      itemCount: messageCount + (hasError ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == messageCount) {
+          return ChatErrorCard(
+            code: state.errorCode!,
+            quotaResetAt: state.quotaResetAt,
+            onRetry: () => context.read<ChatCubit>().retry(),
+            onUpgrade: () => context.go(AppRoutes.subscription),
+          );
+        }
+        final isLast = index == messageCount - 1;
+        return Padding(
+          padding: EdgeInsets.only(bottom: isLast && !hasError ? 0 : 16),
+          child: _messageView(state.messages[index]),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChatCubit, ChatState>(
@@ -256,32 +281,7 @@ class _ChatPageState extends State<ChatPage> {
                     ? const _ChatLoadingSkeleton()
                     : state.messages.isEmpty && state.errorCode == null
                     ? ChatEmptyState(onSuggestionTap: _fillComposer)
-                    : ListView(
-                        controller: _scrollController,
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          16,
-                          16,
-                          16,
-                          12,
-                        ),
-                        children: [
-                          for (var i = 0; i < state.messages.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 16),
-                            _messageView(state.messages[i]),
-                          ],
-                          if (state.errorCode != null) ...[
-                            if (state.messages.isNotEmpty)
-                              const SizedBox(height: 16),
-                            ChatErrorCard(
-                              code: state.errorCode!,
-                              quotaResetAt: state.quotaResetAt,
-                              onRetry: () => context.read<ChatCubit>().retry(),
-                              onUpgrade: () =>
-                                  context.go(AppRoutes.subscription),
-                            ),
-                          ],
-                        ],
-                      ),
+                    : _buildMessageList(state),
               ),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 12),

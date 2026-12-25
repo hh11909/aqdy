@@ -1108,6 +1108,44 @@ void main() {
       expect(find.text('lease.pdf'), findsNothing);
     });
 
+    testWidgets('the message list builds children lazily', (tester) async {
+      final repository = FakeChatRepository();
+      repository.fetchResults.add(
+        Result.success(
+          ChatConversation(
+            chatId: 'chat-1',
+            title: 'Long Lease',
+            messages: [
+              for (var i = 0; i < 80; i++)
+                UserMessage(
+                  id: 'msg-$i',
+                  createdAt: savedAt,
+                  text: 'Message $i',
+                  fileCount: 1,
+                ),
+            ],
+          ),
+        ),
+      );
+      final cubit = await pumpChat(tester, repository);
+      await cubit.openChat('chat-1');
+      await tester.pumpAndSettle();
+
+      final list = find.descendant(
+        of: find.byType(ChatPage),
+        matching: find.byType(ListView),
+      );
+      expect(
+        tester.widget<ListView>(list).childrenDelegate,
+        isA<SliverChildBuilderDelegate>(),
+      );
+      expect(find.byType(UserMessageView), findsWidgets);
+      expect(
+        tester.widgetList(find.byType(UserMessageView)).length,
+        lessThan(80),
+      );
+    });
+
     testWidgets('Try again re-opens a chat that failed to load', (
       tester,
     ) async {
