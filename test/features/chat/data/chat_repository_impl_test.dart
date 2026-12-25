@@ -16,6 +16,7 @@ import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_json_cache.dart';
 import '../helpers/fakes.dart';
 
 class _StubSource implements ChatDataSource {
@@ -34,10 +35,13 @@ class _StubSource implements ChatDataSource {
   final analysisGates = <String, Completer<void>>{};
   String? lastChatId;
   final analysisCalls = <String>[];
+  FakeJsonCache? cache;
+  int? openCallsAtFetchChat;
 
   @override
   Future<Map<String, dynamic>> fetchChat(String chatId) async {
     lastChatId = chatId;
+    openCallsAtFetchChat = cache?.openCalls;
     if (chatError != null) throw chatError!;
     return chatResponse!;
   }
@@ -779,6 +783,155 @@ void main() {
           ChatFailure(ChatErrorCode.unknown),
         ),
       );
+    });
+  });
+
+  group('savedChat', () {
+    late FakeJsonCache cache;
+    late ChatRepositoryImpl cachedRepository;
+
+    Map<String, dynamic> storedAnalysis() => {
+      'analysis_id': 'analysis-1',
+      'chat_id': 'chat-1',
+      'risk_level': 'danger',
+      'contract_title': 'Residential Lease',
+      'summary': 'One sided lease.',
+      'flagged_clauses': <Object>[],
+      'key_dates': <Object>[],
+      'explanation_md': '## Summary',
+    };
+
+    Map<String, dynamic> savedChatJson({
+      String? pendingJobId,
+      bool withAnalysis = true,
+    }) => {
+      'chat_id': 'chat-1',
+      'title': 'Residential Lease',
+      'created_at': '2026-12-17T10:00:00Z',
+      'messages': <dynamic>[
+        {
+          'message_id': 'msg-1',
+          'role': 'user',
+          'text': 'Review this',
+          'file_count': 1,
+          'created_at': '2026-12-17T10:00:00Z',
+        },
+        if (withAnalysis)
+          {
+            'message_id': 'msg-2',
+            'role': 'assistant',
+            'kind': 'analysis',
+            'analysis_id': 'analysis-1',
+            'created_at': '2026-12-17T10:01:00Z',
+          },
+      ],
+      'pending_job_id': pendingJobId,
+    };
+
+    setUp(() {
+      cache = FakeJsonCache();
+      source.cache = cache;
+      cachedRepository = ChatRepositoryImpl(
+        source,
+        const FailureMapper(),
+        cache: cache,
+      );
+    });
+
+    test('returns the saved conversation and its analyses', () async {
+      cache.seed('chat_chat-1', 'chat', savedChatJson());
+      cache.seed('chat_chat-1', 'analysis_analysis-1', storedAnalysis());
+
+      final conversation = await cachedRepository.savedChat('chat-1');
+
+      expect(conversation, isNotNull);
+      expect(conversation!.chatId, 'chat-1');
+      expect(conversation.title, 'Residential Lease');
+      expect(conversation.pendingJobId, isNull);
+      expect(conversation.pendingJobKind, isNull);
+      expect(conversation.analysisFailed, isFalse);
+      expect(conversation.messages, hasLength(2));
+      final analysis = conversation.messages[1] as AnalysisMessage;
+      expect(analysis.analysisId, 'analysis-1');
+      expect(analysis.isComplete, isTrue);
+      expect(analysis.draft.risk!.contractTitle, 'Residential Lease');
+    });
+
+    test('ignores a saved pending job id', () async {
+      cache.seed(
+        'chat_chat-1',
+        'chat',
+        savedChatJson(pendingJobId: 'job-1', withAnalysis: false),
+      );
+
+      final conversation = await cachedRepository.savedChat('chat-1');
+
+      expect(conversation, isNotNull);
+      expect(conversation!.pendingJobId, isNull);
+      expect(conversation.pendingJobKind, isNull);
+      expect(conversation.analysisFailed, isFalse);
+      expect(conversation.messages, hasLength(1));
+    });
+
+    test('returns null when the chat copy is missing', () async {
+      expect(await cachedRepository.savedChat('chat-1'), isNull);
+    });
+
+    test('returns null when any analysis copy is missing', () async {
+      cache.seed('chat_chat-1', 'chat', savedChatJson());
+
+      expect(await cachedRepository.savedChat('chat-1'), isNull);
+    });
+
+    test('returns null when the saved chat is unreadable', () async {
+      cache.seed('chat_chat-1', 'chat', {
+        'chat_id': '',
+        'messages': <Object>[],
+      });
+
+      expect(await cachedRepository.savedChat('chat-1'), isNull);
+    });
+
+    test('returns null when signed out', () async {
+      cache.seed('chat_chat-1', 'chat', savedChatJson(withAnalysis: false));
+      cache.signedOut = true;
+
+      expect(await cachedRepository.savedChat('chat-1'), isNull);
+    });
+
+    test('fetchChat opens the cache before the request', () async {
+      source.chatResponse = savedChatJson(withAnalysis: false);
+      source.analysisResponses['analysis-1'] = storedAnalysis();
+
+      await cachedRepository.fetchChat('chat-1');
+
+      expect(source.openCallsAtFetchChat, 1);
+    });
+
+    test('fetchChat deletes the cached group on 404', () async {
+      cache.seed('chat_chat-1', 'chat', savedChatJson());
+      source.chatError = const ServerException('missing', statusCode: 404);
+
+      final result = await cachedRepository.fetchChat('chat-1');
+
+      expect(
+        result,
+        const Result<ChatConversation>.failure(
+          ChatFailure(ChatErrorCode.notFound),
+        ),
+      );
+      expect(cache.raw('chat_chat-1', 'chat'), isNull);
+      expect(cache.deletedGroups, contains('chat_chat-1'));
+    });
+
+    test('fetchChat keeps the cached group on other failures', () async {
+      cache.seed('chat_chat-1', 'chat', savedChatJson());
+      source.chatError = const NetworkException('offline');
+
+      await cachedRepository.fetchChat('chat-1');
+
+      expect(cache.raw('chat_chat-1', 'chat'), isNotNull);
+      expect(cache.deletedGroups, isEmpty);
     });
   });
 

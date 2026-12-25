@@ -37,7 +37,11 @@ void registerChatDependencies(GetIt getIt) {
       return ChatPrefetch(source, cache);
     })
     ..registerLazySingleton<ChatRepository>(
-      () => ChatRepositoryImpl(getIt(), const FailureMapper()),
+      () => ChatRepositoryImpl(
+        getIt(),
+        const FailureMapper(),
+        cache: _jsonCache(getIt),
+      ),
     )
     ..registerLazySingleton<AttachmentPicker>(
       () => const FilePickerAttachmentPicker(),

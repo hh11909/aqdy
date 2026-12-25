@@ -4,6 +4,7 @@ import 'package:aqdy/core/error/failure_mapper.dart';
 import 'package:aqdy/core/error/result.dart';
 import 'package:aqdy/core/network/sse_event.dart';
 import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/json_cache.dart';
 import 'package:aqdy/features/chat/domain/chat_failure.dart';
 import 'package:aqdy/features/chat/domain/entities/analysis.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_attachment.dart';
@@ -15,10 +16,11 @@ import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 
 /// Turns the raw endpoints and SSE events into domain results and events.
 class ChatRepositoryImpl implements ChatRepository {
-  const ChatRepositoryImpl(this._source, this._mapper);
+  const ChatRepositoryImpl(this._source, this._mapper, {this.cache});
 
   final ChatDataSource _source;
   final FailureMapper _mapper;
+  final JsonCache? cache;
 
   @override
   Future<Result<ChatJob>> sendMessage({
@@ -40,27 +42,75 @@ class ChatRepositoryImpl implements ChatRepository {
 
   @override
   Future<Result<ChatConversation>> fetchChat(String chatId) async {
+    final userCache = cache?.open();
     try {
       final json = await _source.fetchChat(chatId);
       return Result.success(await _toConversation(json));
     } catch (error) {
-      return Result.failure(ChatFailure(chatErrorCodeOf(_mapper.map(error))));
+      final code = chatErrorCodeOf(_mapper.map(error));
+      if (code == ChatErrorCode.notFound && userCache != null) {
+        await userCache.deleteGroup('chat_$chatId');
+      }
+      return Result.failure(ChatFailure(code));
     }
   }
 
-  Future<ChatConversation> _toConversation(Map<String, dynamic> json) async {
+  @override
+  Future<ChatConversation?> savedChat(String chatId) async {
+    final userCache = cache?.open();
+    if (userCache == null) return null;
+    final group = 'chat_$chatId';
+    try {
+      final json = await userCache.read(group, 'chat');
+      if (json == null) return null;
+      final hadPendingJob = _optionalString(json['pending_job_id']) != null;
+      final stripped = Map<String, dynamic>.from(json)
+        ..['pending_job_id'] = null;
+      var missingAnalysis = false;
+      final conversation = await _toConversation(
+        stripped,
+        loadAnalysis: (analysisId) async {
+          final analysis = await userCache.read(group, 'analysis_$analysisId');
+          if (analysis == null) missingAnalysis = true;
+          return analysis;
+        },
+      );
+      if (missingAnalysis) return null;
+      if (hadPendingJob && conversation.analysisFailed) {
+        return ChatConversation(
+          chatId: conversation.chatId,
+          title: conversation.title,
+          messages: conversation.messages,
+          analysisFailed: false,
+        );
+      }
+      return conversation;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ChatConversation> _toConversation(
+    Map<String, dynamic> json, {
+    Future<Map<String, dynamic>?> Function(String analysisId)? loadAnalysis,
+  }) async {
     final chatId = _requiredString(json['chat_id']);
     final title = _string(json['title']);
     final rawMessages = json['messages'];
     if (rawMessages is! List) {
       throw const FormatException('Missing messages.');
     }
+    final loader =
+        loadAnalysis ??
+        (String analysisId) => _fetchAnalysisOrNull(chatId, analysisId);
     final pending = <Future<ChatMessage>>[];
     for (final entry in rawMessages) {
       if (entry is! Map) {
         throw const FormatException('Invalid message.');
       }
-      pending.add(_toMessage(entry.cast<String, dynamic>(), chatId: chatId));
+      pending.add(
+        _toMessage(entry.cast<String, dynamic>(), loadAnalysis: loader),
+      );
     }
     final messages = await Future.wait(pending);
     final pendingJobId = _optionalString(json['pending_job_id']);
@@ -100,7 +150,8 @@ class ChatRepositoryImpl implements ChatRepository {
 
   Future<ChatMessage> _toMessage(
     Map<String, dynamic> json, {
-    required String chatId,
+    required Future<Map<String, dynamic>?> Function(String analysisId)
+    loadAnalysis,
   }) async {
     final id = _requiredString(json['message_id']);
     final createdAt = _requiredDate(json['created_at']);
@@ -123,7 +174,7 @@ class ChatRepositoryImpl implements ChatRepository {
         // The analysis is still being produced; nothing stored yet.
         return AnalysisMessage(id: id, createdAt: createdAt);
       }
-      final analysis = await _fetchAnalysisOrNull(chatId, analysisId);
+      final analysis = await loadAnalysis(analysisId);
       if (analysis == null) {
         return AnalysisMessage(
           id: id,

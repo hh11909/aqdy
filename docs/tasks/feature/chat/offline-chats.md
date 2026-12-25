@@ -22,7 +22,7 @@ None: no new screen or widget. Reopening uses the existing chat screen; once the
 ## Tests to write first
 
 - [x] `CachedChatDataSource`: `fetchChat` opens the cache before the request and saves the raw JSON in `chat_<chatId>`; `fetchAnalysis` uses a saved copy, otherwise fetches and saves it in the answer's `chat_id` group.
-- [ ] `ChatRepository.savedChat`: returns the conversation from the copy and ignores a saved `pending_job_id`; returns null when the chat or any analysis is missing or unreadable; a 404 from `fetchChat` deletes the group.
+- [x] `ChatRepository.savedChat`: returns the conversation from the copy and ignores a saved `pending_job_id`; returns null when the chat or any analysis is missing or unreadable; a 404 from `fetchChat` deletes the group.
 - [ ] `ChatCubit.openChat`: shows the copy first then the fresh chat; a refresh with the same conversation emits nothing; network and 503 keep the copy with no error card; 404 and 401 show the error; a message sent during the refresh is not lost; a finished new chat fetches the chat once in the background.
 - [x] `ChatPrefetch.prefetchRecent`: requests `/v1/chats?limit=20`, skips unchanged chats, updates changed ones, saves `updated_at` with the chat, skips chats with a pending job, fetches chats and analyses one at a time, continues after a 404 (deleting its group), stops on another failure, ignores a concurrent call and never throws.
 - [x] API and fake data sources cover `fetchAnalysis(chatId, analysisId)` and the recent-chats list.
@@ -34,7 +34,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 
 - [x] 1. Add the temporary `JsonCache` port, `CachedChatDataSource`, data-source changes for chat id/list, and tests.
 - [x] 2. Add `ChatPrefetch` with tests and register it in `chat_injection.dart`.
-- [ ] 3. Add `ChatRepository.savedChat` and 404 group deletion with tests; pass the cache to the repository in injection.
+- [x] 3. Add `ChatRepository.savedChat` and 404 group deletion with tests; pass the cache to the repository in injection.
 - [ ] 4. Update `ChatCubit.openChat` for copy-first/refresh and background save on `done`, with tests and injection wiring.
 - [ ] Final: definition of done (AGENTS.md section 11)
 
@@ -53,3 +53,4 @@ _None yet._
 - 2026-12-25: Started issue #191 on `feature/chat/offline-chats` (based on the unmerged #183 branch because items 3, 4 and 9 touch the same code).
 - 2026-12-25: Step 1: temporary `JsonCache` port, `CachedChatDataSource`, `fetchAnalysis(chatId, analysisId)` and `fetchRecentChats`; tests pass.
 - 2026-12-25: Step 2: `ChatPrefetch.prefetchRecent` and DI registration; tests pass.
+- 2026-12-25: Step 3: `ChatRepository.savedChat`, 404 group deletion, repository cache wiring; tests pass.

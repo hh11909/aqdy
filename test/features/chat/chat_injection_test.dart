@@ -106,6 +106,24 @@ void main() {
     expect(getIt<ChatPrefetch>(), isA<ChatPrefetch>());
   });
 
+  test('passes the cache to the chat repository', () async {
+    final getIt = setUpGetIt(baseUrl: 'http://10.0.2.2:5000');
+    final cache = FakeJsonCache()
+      ..seed('chat_chat-1', 'chat', {
+        'chat_id': 'chat-1',
+        'title': 'Lease',
+        'created_at': '2026-12-17T10:00:00Z',
+        'messages': <Object>[],
+        'pending_job_id': null,
+      });
+    getIt.registerSingleton<JsonCache>(cache);
+
+    registerChatDependencies(getIt);
+
+    final conversation = await getIt<ChatRepository>().savedChat('chat-1');
+    expect(conversation?.chatId, 'chat-1');
+  });
+
   test('declares the chat routes inside the shell', () {
     expect(chatRoutes.whereType<GoRoute>().map((route) => route.path), [
       AppRoutes.chat,

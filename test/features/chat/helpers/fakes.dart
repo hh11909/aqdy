@@ -77,6 +77,8 @@ class FakeChatRepository implements ChatRepository {
   final calls = <Map<String, Object?>>[];
   final exportCalls = <String>[];
   final fetchCalls = <String>[];
+  final savedChats = <String, ChatConversation?>{};
+  final savedCalls = <String>[];
   Completer<Result<ChatConversation>>? pendingFetch;
 
   @override
@@ -85,6 +87,12 @@ class FakeChatRepository implements ChatRepository {
     final pending = pendingFetch;
     if (pending != null) return pending.future;
     return fetchResults.removeAt(0);
+  }
+
+  @override
+  Future<ChatConversation?> savedChat(String chatId) async {
+    savedCalls.add(chatId);
+    return savedChats[chatId];
   }
 
   @override
