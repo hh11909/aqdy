@@ -6,6 +6,7 @@ import 'package:aqdy/features/chat/domain/entities/chat_conversation.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_job.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
+import 'package:aqdy/features/chat/domain/message_rules.dart';
 import 'package:aqdy/features/chat/domain/repositories/chat_repository.dart';
 import 'package:aqdy/features/chat/domain/repositories/pdf_file_saver.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
@@ -150,6 +151,10 @@ class ChatCubit extends Cubit<ChatState> {
     );
     if (trimmed.isEmpty && attachments.isEmpty) return;
 
+    if (text.length > maxMessageTextLength) {
+      emit(state.copyWith(composerIssue: ComposerIssue.messageTooLong));
+      return;
+    }
     if (state.chatId == null && attachments.isEmpty) {
       emit(state.copyWith(composerIssue: ComposerIssue.contractRequired));
       return;

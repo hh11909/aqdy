@@ -342,5 +342,21 @@
   "analysisWaitHint": "This can take a few minutes",
   "@analysisWaitHint": {
     "description": "Hint shown in the analysis skeleton while the AI is still working."
+  },
+  "messageCharacterCount": "{count} / {max}",
+  "@messageCharacterCount": {
+    "description": "Character counter shown above the composer while typing; count is what the user typed and max is the 4,000-character message limit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "messageTooLong": "Messages can be up to 4,000 characters.",
+  "@messageTooLong": {
+    "description": "Validation message when the typed message exceeds the 4,000-character limit."
   }
 }

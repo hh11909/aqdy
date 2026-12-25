@@ -121,6 +121,18 @@ void main() {
       expect(cubit.state.isBusy, isFalse);
     });
 
+    test('a message over 4000 characters is rejected with a hint', () async {
+      cubit.attach(const [pdfAttachment]);
+
+      await cubit.send(text: 'a' * 4001);
+
+      expect(repository.calls, isEmpty);
+      expect(cubit.state.messages, isEmpty);
+      expect(cubit.state.composerIssue, ComposerIssue.messageTooLong);
+      expect(cubit.state.pendingAttachments, const [pdfAttachment]);
+      expect(cubit.state.isBusy, isFalse);
+    });
+
     test(
       'a failed send removes the message and restores files and text',
       () async {

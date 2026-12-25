@@ -10,6 +10,7 @@ enum ComposerIssue {
   unsupportedAttachment,
   tooManyAttachments,
   tooLargeAttachment,
+  messageTooLong,
 }
 
 const _unset = Object();

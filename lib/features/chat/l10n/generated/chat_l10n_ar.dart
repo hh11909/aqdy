@@ -271,4 +271,12 @@ class ChatL10nAr extends ChatL10n {
 
   @override
   String get analysisWaitHint => 'قد يستغرق هذا بضع دقائق';
+
+  @override
+  String messageCharacterCount(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get messageTooLong => 'يمكن أن يصل نص الرسالة إلى 4000 حرف.';
 }

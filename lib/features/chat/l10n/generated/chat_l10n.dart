@@ -553,6 +553,18 @@ abstract class ChatL10n {
   /// In en, this message translates to:
   /// **'This can take a few minutes'**
   String get analysisWaitHint;
+
+  /// Character counter shown above the composer while typing; count is what the user typed and max is the 4,000-character message limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {max}'**
+  String messageCharacterCount(int count, int max);
+
+  /// Validation message when the typed message exceeds the 4,000-character limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages can be up to 4,000 characters.'**
+  String get messageTooLong;
 }
 
 class _ChatL10nDelegate extends LocalizationsDelegate<ChatL10n> {

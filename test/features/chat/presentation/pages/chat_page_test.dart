@@ -11,6 +11,7 @@ import 'package:aqdy/features/chat/domain/entities/chat_event.dart';
 import 'package:aqdy/features/chat/domain/entities/chat_message.dart';
 import 'package:aqdy/features/chat/domain/repositories/attachment_picker.dart';
 import 'package:aqdy/features/chat/presentation/cubit/chat_cubit.dart';
+import 'package:aqdy/features/chat/presentation/cubit/chat_state.dart';
 import 'package:aqdy/features/chat/presentation/pages/chat_page.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_empty_state.dart';
 import 'package:aqdy/features/chat/presentation/widgets/chat_error_card.dart';
@@ -138,6 +139,10 @@ void main() {
       expect(field.controller!.text, 'Audit lease agreement');
       expect(repository.calls, isEmpty);
       expect(find.text('Hello.'), findsOneWidget);
+      expect(
+        find.text('Attach a contract (PDF or photo) to start'),
+        findsNothing,
+      );
     });
 
     testWidgets('send stays disabled while empty and with no attachment', (
@@ -153,22 +158,20 @@ void main() {
       expect(find.byType(ChatErrorCard), findsNothing);
     });
 
-    testWidgets('text-only new chat cannot send and shows the hint', (
+    testWidgets('text-only new chat shows the hint only on send attempt', (
       tester,
     ) async {
+      const hint = 'Attach a contract (PDF or photo) to start';
       final repository = FakeChatRepository();
       await pumpChat(tester, repository);
 
       await tester.enterText(find.byType(TextField), 'Review this lease');
       await tester.pump();
-
-      expect(
-        find.text('Attach a contract (PDF or photo) to start'),
-        findsOneWidget,
-      );
+      expect(find.text(hint), findsNothing);
 
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
+      expect(find.text(hint), findsOneWidget);
 
       expect(repository.calls, isEmpty);
       expect(find.byType(ChatErrorCard), findsNothing);
@@ -180,6 +183,7 @@ void main() {
     testWidgets('attaching a file clears the hint and sends the typed text', (
       tester,
     ) async {
+      const hint = 'Attach a contract (PDF or photo) to start';
       final repository = FakeChatRepository();
       repository.sendResults.add(const Result.success(analysisJob));
       final controller = StreamController<ChatEvent>();
@@ -190,17 +194,14 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Review this lease');
       await tester.pump();
-      expect(
-        find.text('Attach a contract (PDF or photo) to start'),
-        findsOneWidget,
-      );
+      expect(find.text(hint), findsNothing);
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      expect(find.text(hint), findsOneWidget);
 
       await _pickFile(tester, picker, 'lease_agreement.pdf');
       await tester.pump();
-      expect(
-        find.text('Attach a contract (PDF or photo) to start'),
-        findsNothing,
-      );
+      expect(find.text(hint), findsNothing);
 
       await tester.tap(find.byIcon(Icons.arrow_upward));
       await tester.pump();
@@ -216,6 +217,32 @@ void main() {
         const ChatDoneEvent(analysisId: 'analysis-1', messageId: 'assistant-1'),
       );
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('composer shows the character count and 4000-char limit', (
+      tester,
+    ) async {
+      const limitHint = 'Messages can be up to 4,000 characters.';
+      final repository = FakeChatRepository();
+      await pumpChat(tester, repository);
+
+      expect(find.textContaining(' / 4000'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'a' * 4000);
+      await tester.pump();
+      expect(find.text('4000 / 4000'), findsOneWidget);
+      expect(find.text(limitHint), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'a' * 4001);
+      await tester.pump();
+      expect(find.text('4001 / 4000'), findsOneWidget);
+      expect(find.text(limitHint), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
+      expect(repository.calls, isEmpty);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text.length, 4001);
     });
 
     testWidgets('unsupported file shows validation and adds nothing', (
@@ -1404,13 +1431,17 @@ void main() {
           'What about the deposit?',
         );
         await tester.pump();
-        expect(find.text(hint), findsOneWidget);
+        expect(find.text(hint), findsNothing);
 
         await tester.tap(find.byIcon(Icons.arrow_upward));
         await tester.pump();
+        expect(find.text(hint), findsOneWidget);
         expect(repository.calls, isEmpty);
         expect(cubit.state.messages, hasLength(1));
-        expect(cubit.state.composerIssue, isNull);
+        expect(
+          cubit.state.composerIssue,
+          ComposerIssue.analysisContractRequired,
+        );
 
         repository.sendResults.add(const Result.success(analysisJob));
         final controller = StreamController<ChatEvent>();
@@ -1637,9 +1668,31 @@ void main() {
       final hint = find.text(
         'لم تكتمل المراجعة. أرفق العقد مرة أخرى لبدء مراجعة جديدة.',
       );
+      expect(hint, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.pump();
       expect(hint, findsOneWidget);
       expect(Directionality.of(tester.element(hint)), TextDirection.rtl);
     });
+
+    testWidgets(
+      'composer character count and limit hint are localized and RTL',
+      (tester) async {
+        final repository = FakeChatRepository();
+        await pumpChat(tester, repository, language: 'ar');
+
+        await tester.enterText(find.byType(TextField), 'a' * 4001);
+        await tester.pump();
+
+        final counter = find.text('4001 / 4000');
+        expect(counter, findsOneWidget);
+        expect(Directionality.of(tester.element(counter)), TextDirection.rtl);
+        final limit = find.text('يمكن أن يصل نص الرسالة إلى 4000 حرف.');
+        expect(limit, findsOneWidget);
+        expect(Directionality.of(tester.element(limit)), TextDirection.rtl);
+      },
+    );
 
     testWidgets('export PDF action is localized and RTL', (tester) async {
       final repository = FakeChatRepository();
