@@ -52,7 +52,7 @@ Each step ends with: analyze + tests, tick here, commit, push.
 - [x] 5. Error mapping and `ChatErrorCard`: 502/503 service waking up, quota reset with date/day, plan-limit Upgrade button, Try again button (findings 4, 13).
 - [x] 6. Retry support in cubit: keep files/text until success, retry after failure, retry from failed chat open (finding 4).
 - [x] 7. Temp-file cleanup after upload and camera compression params + picker error surface (findings 6, 11, 16).
-- [ ] 8. Route replace to `/chat/:id` when chat id arrives without rebuilding (finding 3).
+- [x] 8. Route replace to `/chat/:id` when chat id arrives without rebuilding (finding 3).
 - [ ] 9. Scroll to new answer once, not each streaming piece; skeleton wait hint (findings 5).
 - [ ] 10. Message list `ListView.builder` (finding 10).
 - [ ] 11. Per-block direction in analysis views, clause cards, markdown (finding 7).
@@ -83,3 +83,4 @@ _None yet._
 - 2026-12-24: step 5 502/503 waking-up error, quota reset with date, card Upgrade/Try again actions; `fix(chat): map waking-up errors and add error card actions`.
 - 2026-12-24: step 6 cubit retry keeps files/text until success, retries failed send/analysis/open, temp cleanup on success/close; `fix(chat): keep failed files and text for retry`.
 - 2026-12-24: step 7 camera photos capped at 2000px/85 quality with "Take another page", picker errors show a localized snackbar, picker cache cleared after upload; `fix(chat): compress camera photos and surface picker errors`.
+- 2026-12-25: step 8 new chat replaces its route with `/chat/:id` once the id arrives while reusing the same cubit session (no refetch/rebuild); `fix(chat): replace new chat route once id arrives`.
