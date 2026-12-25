@@ -60,7 +60,7 @@ class ChatRepositoryImpl implements ChatRepository {
       if (entry is! Map) {
         throw const FormatException('Invalid message.');
       }
-      pending.add(_toMessage(entry.cast<String, dynamic>()));
+      pending.add(_toMessage(entry.cast<String, dynamic>(), chatId: chatId));
     }
     final messages = await Future.wait(pending);
     final pendingJobId = _optionalString(json['pending_job_id']);
@@ -98,7 +98,10 @@ class ChatRepositoryImpl implements ChatRepository {
     return false;
   }
 
-  Future<ChatMessage> _toMessage(Map<String, dynamic> json) async {
+  Future<ChatMessage> _toMessage(
+    Map<String, dynamic> json, {
+    required String chatId,
+  }) async {
     final id = _requiredString(json['message_id']);
     final createdAt = _requiredDate(json['created_at']);
     final role = _string(json['role']);
@@ -120,7 +123,7 @@ class ChatRepositoryImpl implements ChatRepository {
         // The analysis is still being produced; nothing stored yet.
         return AnalysisMessage(id: id, createdAt: createdAt);
       }
-      final analysis = await _fetchAnalysisOrNull(analysisId);
+      final analysis = await _fetchAnalysisOrNull(chatId, analysisId);
       if (analysis == null) {
         return AnalysisMessage(
           id: id,
@@ -148,9 +151,12 @@ class ChatRepositoryImpl implements ChatRepository {
     throw const FormatException('Unknown assistant message kind.');
   }
 
-  Future<Map<String, dynamic>?> _fetchAnalysisOrNull(String analysisId) async {
+  Future<Map<String, dynamic>?> _fetchAnalysisOrNull(
+    String chatId,
+    String analysisId,
+  ) async {
     try {
-      return await _source.fetchAnalysis(analysisId);
+      return await _source.fetchAnalysis(chatId, analysisId);
     } catch (_) {
       return null;
     }

@@ -333,13 +333,94 @@ void main() {
       };
       handler = (_) async => _jsonResponse(analysis);
 
-      final json = await source.fetchAnalysis('analysis-1');
+      final json = await source.fetchAnalysis('chat-1', 'analysis-1');
 
       expect(json, analysis);
       final request = adapter.requests.single;
       expect(request.method, 'GET');
       expect(request.path, '/v1/analyses/analysis-1');
       expect(_header(request, 'accept-language'), 'ar');
+    });
+
+    test('gets the recent chats list with the limit query', () async {
+      handler = (_) async => _jsonResponse({
+        'items': [
+          {
+            'chat_id': 'chat-1',
+            'title': 'Lease',
+            'risk_level': 'danger',
+            'contract_type': 'rental',
+            'updated_at': '2026-12-17T10:00:00Z',
+          },
+          {
+            'chat_id': 'chat-2',
+            'title': null,
+            'risk_level': null,
+            'contract_type': null,
+            'updated_at': '2026-12-18T10:00:00Z',
+          },
+        ],
+        'next_cursor': null,
+      });
+
+      final chats = await source.fetchRecentChats(limit: 20);
+
+      expect(chats.map((chat) => chat.chatId), ['chat-1', 'chat-2']);
+      expect(chats.first.updatedAt, DateTime.utc(2026, 12, 17, 10));
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.path, '/v1/chats');
+      expect(request.queryParameters, {'limit': 20});
+      expect(_header(request, 'accept-language'), 'ar');
+    });
+
+    test('rejects malformed recent chats responses', () async {
+      handler = (_) async => _jsonResponse({'items': 'nope'});
+      await expectLater(
+        source.fetchRecentChats(),
+        throwsA(isA<ServerException>()),
+      );
+
+      handler = (_) async => _jsonResponse({
+        'items': [
+          {'chat_id': '', 'updated_at': '2026-12-17T10:00:00Z'},
+        ],
+      });
+      await expectLater(
+        source.fetchRecentChats(),
+        throwsA(isA<ServerException>()),
+      );
+
+      handler = (_) async => _jsonResponse({
+        'items': [
+          {'chat_id': 'chat-1', 'updated_at': 'not-a-date'},
+        ],
+      });
+      await expectLater(
+        source.fetchRecentChats(),
+        throwsA(isA<ServerException>()),
+      );
+    });
+
+    test('maps recent chats HTTP errors and network failures', () async {
+      handler = (_) async => _jsonResponse({
+        'error': {'code': 'unauthorized', 'message': 'x'},
+      }, 401);
+      await expectLater(
+        source.fetchRecentChats(),
+        throwsA(
+          isA<ServerException>().having((e) => e.statusCode, 'status', 401),
+        ),
+      );
+
+      handler = (options) async => throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+      );
+      await expectLater(
+        source.fetchRecentChats(),
+        throwsA(isA<NetworkException>()),
+      );
     });
 
     test('maps HTTP errors and network failures to core exceptions', () async {
@@ -354,7 +435,7 @@ void main() {
         ),
       );
       await expectLater(
-        source.fetchAnalysis('missing'),
+        source.fetchAnalysis('chat-1', 'missing'),
         throwsA(
           isA<ServerException>().having((e) => e.statusCode, 'status', 404),
         ),
@@ -384,7 +465,7 @@ void main() {
         throwsA(isA<ServerException>()),
       );
       await expectLater(
-        source.fetchAnalysis('analysis-1'),
+        source.fetchAnalysis('chat-1', 'analysis-1'),
         throwsA(isA<ServerException>()),
       );
     });

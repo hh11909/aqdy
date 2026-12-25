@@ -73,6 +73,7 @@ class FakeChatDataSource implements ChatDataSource {
       resolvedChatId,
       () => _FakeChat(id: resolvedChatId, createdAt: _stamp()),
     );
+    chat.updatedAt = _stamp();
     final messageId = _nextId('message');
     final jobId = _nextId('job');
     final assistantMessageId = _nextId('assistant');
@@ -152,7 +153,23 @@ class FakeChatDataSource implements ChatDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> fetchAnalysis(String analysisId) async {
+  Future<List<RecentChat>> fetchRecentChats({int limit = 20}) async {
+    final chats = _chats.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return [
+      for (final chat in chats.take(limit))
+        RecentChat(chatId: chat.id, updatedAt: DateTime.parse(chat.updatedAt)),
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchAnalysis(
+    String chatId,
+    String analysisId,
+  ) async {
+    final chat = _chats[chatId];
+    final analysis = chat?.analyses[analysisId];
+    if (analysis != null) return Map<String, dynamic>.from(analysis);
     for (final chat in _chats.values) {
       final analysis = chat.analyses[analysisId];
       if (analysis != null) return Map<String, dynamic>.from(analysis);
@@ -192,6 +209,7 @@ class FakeChatDataSource implements ChatDataSource {
     final chat = _chats[job.chatId];
     if (chat == null) return;
     if (chat.pendingJobId == jobId) chat.pendingJobId = null;
+    chat.updatedAt = _stamp();
     final assistant = job.assistantMessage;
     if (assistant != null) chat.messages.add(assistant);
     final analysisId = job.analysisId;
@@ -208,6 +226,7 @@ class FakeChatDataSource implements ChatDataSource {
     final chat = _chats[job.chatId];
     if (chat != null && chat.pendingJobId == jobId) {
       chat.pendingJobId = null;
+      chat.updatedAt = _stamp();
     }
   }
 
@@ -395,10 +414,12 @@ class FakeChatDataSource implements ChatDataSource {
 }
 
 class _FakeChat {
-  _FakeChat({required this.id, required this.createdAt});
+  _FakeChat({required this.id, required this.createdAt})
+    : updatedAt = createdAt;
 
   final String id;
   final String createdAt;
+  String updatedAt;
   final String title = 'New Chat';
   final List<Map<String, dynamic>> messages = [];
   final Map<String, Map<String, dynamic>> analyses = {};

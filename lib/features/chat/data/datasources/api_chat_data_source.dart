@@ -122,8 +122,60 @@ class ApiChatDataSource implements ChatDataSource {
       _getObject('/v1/chats/${Uri.encodeComponent(chatId)}');
 
   @override
-  Future<Map<String, dynamic>> fetchAnalysis(String analysisId) =>
-      _getObject('/v1/analyses/${Uri.encodeComponent(analysisId)}');
+  Future<List<RecentChat>> fetchRecentChats({int limit = 20}) async {
+    try {
+      final response = await _dio.get<String>(
+        '/v1/chats',
+        queryParameters: {'limit': limit},
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: {'Accept-Language': languageCode()},
+        ),
+      );
+      return _decodeRecentChats(response.data);
+    } on DioException catch (error) {
+      throw _mapper.map(error);
+    } on FormatException {
+      throw const ServerException('The server returned an invalid response.');
+    }
+  }
+
+  static List<RecentChat> _decodeRecentChats(String? body) {
+    if (body == null || body.isEmpty) {
+      throw const FormatException('Empty response.');
+    }
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid response.');
+    }
+    final rawItems = decoded['items'];
+    if (rawItems is! List) {
+      throw const FormatException('Missing items.');
+    }
+    final chats = <RecentChat>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) {
+        throw const FormatException('Invalid item.');
+      }
+      final item = raw.cast<String, dynamic>();
+      final chatId = item['chat_id'];
+      final rawUpdatedAt = item['updated_at'];
+      final updatedAt = rawUpdatedAt is String
+          ? DateTime.tryParse(rawUpdatedAt)
+          : null;
+      if (chatId is! String || chatId.isEmpty || updatedAt == null) {
+        throw const FormatException('Invalid item.');
+      }
+      chats.add(RecentChat(chatId: chatId, updatedAt: updatedAt));
+    }
+    return chats;
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchAnalysis(
+    String chatId,
+    String analysisId,
+  ) => _getObject('/v1/analyses/${Uri.encodeComponent(analysisId)}');
 
   Future<Map<String, dynamic>> _getObject(String path) async {
     try {

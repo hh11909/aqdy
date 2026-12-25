@@ -8,8 +8,10 @@ import 'package:aqdy/core/router/app_routes.dart';
 import 'package:aqdy/features/chat/chat_injection.dart';
 import 'package:aqdy/features/chat/chat_routes.dart';
 import 'package:aqdy/features/chat/data/datasources/api_chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/cached_chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/chat_data_source.dart';
 import 'package:aqdy/features/chat/data/datasources/fake_chat_data_source.dart';
+import 'package:aqdy/features/chat/data/datasources/json_cache.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_attachment_picker.dart';
 import 'package:aqdy/features/chat/data/datasources/file_picker_pdf_saver.dart';
 import 'package:aqdy/features/chat/data/repositories/chat_repository_impl.dart';
@@ -26,6 +28,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/memory_preferences_store.dart';
+import 'helpers/fake_json_cache.dart';
 
 class _RecordingChatDataSource extends FakeChatDataSource {
   final fetched = <String>[];
@@ -82,6 +85,15 @@ void main() {
     final cubit = getIt<ChatCubit>();
     expect(cubit, isA<ChatCubit>());
     cubit.close();
+  });
+
+  test('wraps the API source with the cache when a cache is registered', () {
+    final getIt = setUpGetIt(baseUrl: 'http://10.0.2.2:5000');
+    getIt.registerSingleton<JsonCache>(FakeJsonCache());
+
+    registerChatDependencies(getIt);
+
+    expect(getIt<ChatDataSource>(), isA<CachedChatDataSource>());
   });
 
   test('declares the chat routes inside the shell', () {

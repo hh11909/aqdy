@@ -247,7 +247,7 @@ void main() {
       expect(messages[1], containsPair('analysis_id', analysisId));
       expect((messages[1] as Map).containsKey('md'), isFalse);
 
-      final analysis = await source.fetchAnalysis(analysisId);
+      final analysis = await source.fetchAnalysis(chatId, analysisId);
       expect(analysis['analysis_id'], analysisId);
       expect(analysis['chat_id'], chatId);
       expect(analysis['risk_level'], 'danger');
@@ -256,35 +256,38 @@ void main() {
       expect(analysis['explanation_md'], isA<String>());
     });
 
-    test('a listener that stops at done still finds the stored analysis', () async {
-      final sent = await source.sendMessage(
-        chatId: null,
-        text: 'Review this lease',
-        attachments: const [pdfAttachment],
-      );
-      final chatId = sent['chat_id'] as String;
-      final jobId = sent['job_id'] as String;
+    test(
+      'a listener that stops at done still finds the stored analysis',
+      () async {
+        final sent = await source.sendMessage(
+          chatId: null,
+          text: 'Review this lease',
+          attachments: const [pdfAttachment],
+        );
+        final chatId = sent['chat_id'] as String;
+        final jobId = sent['job_id'] as String;
 
-      String? analysisId;
-      await for (final event in source.jobEvents(jobId)) {
-        if (event.name == 'done') {
-          analysisId = event.data['analysis_id'] as String;
-          break;
+        String? analysisId;
+        await for (final event in source.jobEvents(jobId)) {
+          if (event.name == 'done') {
+            analysisId = event.data['analysis_id'] as String;
+            break;
+          }
         }
-      }
 
-      final chat = await source.fetchChat(chatId);
-      expect(chat['pending_job_id'], isNull);
-      final messages = chat['messages'] as List;
-      expect(messages, hasLength(2));
-      expect(messages[1], containsPair('kind', 'analysis'));
-      expect(messages[1], containsPair('analysis_id', analysisId));
+        final chat = await source.fetchChat(chatId);
+        expect(chat['pending_job_id'], isNull);
+        final messages = chat['messages'] as List;
+        expect(messages, hasLength(2));
+        expect(messages[1], containsPair('kind', 'analysis'));
+        expect(messages[1], containsPair('analysis_id', analysisId));
 
-      final analysis = await source.fetchAnalysis(analysisId!);
-      expect(analysis['analysis_id'], analysisId);
-      final bytes = await source.exportAnalysisPdf(analysisId);
-      expect(latin1.decode(bytes).startsWith('%PDF-'), isTrue);
-    });
+        final analysis = await source.fetchAnalysis(chatId, analysisId!);
+        expect(analysis['analysis_id'], analysisId);
+        final bytes = await source.exportAnalysisPdf(analysisId);
+        expect(latin1.decode(bytes).startsWith('%PDF-'), isTrue);
+      },
+    );
 
     test('a follow-up answer is stored as markdown', () async {
       final first = await source.sendMessage(
@@ -320,11 +323,31 @@ void main() {
         ),
       );
       await expectLater(
-        source.fetchAnalysis('missing'),
+        source.fetchAnalysis('missing', 'missing'),
         throwsA(
           isA<ServerException>().having((e) => e.statusCode, 'status', 404),
         ),
       );
+    });
+
+    test('lists recent chats newest first and respects the limit', () async {
+      final first = await source.sendMessage(
+        chatId: null,
+        text: 'First',
+        attachments: const [pdfAttachment],
+      );
+      await source.jobEvents(first['job_id'] as String).toList();
+      final second = await source.sendMessage(
+        chatId: null,
+        text: 'Second',
+        attachments: const [pdfAttachment],
+      );
+      await source.jobEvents(second['job_id'] as String).toList();
+
+      final recent = await source.fetchRecentChats(limit: 1);
+
+      expect(recent, hasLength(1));
+      expect(recent.single.chatId, second['chat_id']);
     });
   });
 }

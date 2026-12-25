@@ -43,7 +43,10 @@ class _StubSource implements ChatDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> fetchAnalysis(String analysisId) async {
+  Future<Map<String, dynamic>> fetchAnalysis(
+    String chatId,
+    String analysisId,
+  ) async {
     analysisCalls.add(analysisId);
     final gate = analysisGates[analysisId];
     if (gate != null) await gate.future;
@@ -51,6 +54,9 @@ class _StubSource implements ChatDataSource {
     if (error != null) throw error;
     return analysisResponses[analysisId]!;
   }
+
+  @override
+  Future<List<RecentChat>> fetchRecentChats({int limit = 20}) async => const [];
 
   @override
   Future<Map<String, dynamic>> sendMessage({
